@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         K-MOOC 자동 다음 영상
 // @namespace    kmooc-autonext
-// @version      0.1.1
+// @version      0.2.0
 // @description  K-MOOC 강의 영상이 끝나면 다음 영상으로 자동으로 넘어가 재생합니다.
 // @match        https://lms.kmooc.kr/mod/vod/*
 // @run-at       document-idle
@@ -17,7 +17,7 @@
   window.__kmoocAutoNext = true;
 
   // ---- 설정 ----
-  var VERSION = '0.1.1';
+  var VERSION = '0.2.0';
   var COUNTDOWN_SEC = 5;                      // 영상이 끝난 뒤 넘어가기까지 기다리는 시간(초)
   var ENABLED_KEY = 'kmoocAutoNext.enabled';  // localStorage: 켬/끔
   var ARRIVE_KEY = 'kmoocAutoNext.arrive';    // sessionStorage: 자동으로 넘어온 직후 표시
@@ -29,12 +29,25 @@
   var endedHandled = false;
   var countdownTimer = null;
 
+  // ---- 전용 앱에 알리기 ----
+  // 이 스크립트를 Windows 전용 앱(WebView2)이 넣었을 때만 앱으로 소식을 보낸다.
+  // 크롬 확장 프로그램이나 사용자 스크립트로 쓸 때는 아무 일도 하지 않는다.
+  function notifyHost(type, detail) {
+    try {
+      var w = window.chrome && window.chrome.webview;
+      if (w && typeof w.postMessage === 'function') {
+        w.postMessage('kmoocAutoNext|' + type + '|' + (detail || ''));
+      }
+    } catch (e) { /* 무시 */ }
+  }
+
   // ---- 저장소 ----
   function isEnabled() {
     try { return localStorage.getItem(ENABLED_KEY) !== '0'; } catch (e) { return true; }
   }
   function setEnabled(on) {
     try { localStorage.setItem(ENABLED_KEY, on ? '1' : '0'); } catch (e) { /* 무시 */ }
+    notifyHost('enabled', on ? '1' : '0');
   }
   function markArrive() {
     try { sessionStorage.setItem(ARRIVE_KEY, String(Date.now())); } catch (e) { /* 무시 */ }
@@ -355,14 +368,17 @@
   }
 
   function notFound() {
+    notifyHost('notfound');
     showToast('다음 영상을 찾지 못했습니다. 목록에서 직접 골라 주세요.', { buttons: [diagButton], timeout: 15000 });
   }
 
   function go(target) {
     markArrive();
     if (target.button && target.button.isConnected) {
+      notifyHost('go', 'button');
       target.button.click();
     } else if (target.url) {
+      notifyHost('go', 'url');
       location.href = target.url;
     } else {
       clearArrive();
@@ -372,6 +388,7 @@
 
   function startCountdown(target) {
     cancelCountdown();
+    notifyHost('countdown', target.button ? 'button' : 'url');
     var left = COUNTDOWN_SEC;
     function render() {
       showToast(left + '초 뒤 다음 영상으로 넘어갑니다', {
@@ -400,6 +417,7 @@
   function onEnded() {
     if (endedHandled || !isEnabled()) { return; }
     endedHandled = true;
+    notifyHost('ended');
 
     waitFor(function () { return document.getElementById(NEXT_BTN_ID); }, 2000)
       .then(function (btn) {
@@ -416,6 +434,7 @@
         // 플레이어가 스스로 카운트다운("다음 영상보기 (5)")을 하고 있으면 그대로 둔다.
         if (target.button && /\(\s*\d+\s*\)/.test(target.button.textContent || '')) {
           markArrive();
+          notifyHost('go', 'site');
           return;
         }
         startCountdown(target);
@@ -451,7 +470,7 @@
 
   // ---- 자동으로 넘어온 페이지에서 재생 시작 ----
   function tryPlay(root, attempt) {
-    if (isPlaying(root)) { return; }
+    if (isPlaying(root)) { notifyHost('playing'); return; }
     var big = root.querySelector('.vjs-big-play-button');
     var v = root.querySelector('video');
     if (big && big.offsetParent !== null) {
@@ -461,8 +480,9 @@
       if (p && p.catch) { p.catch(function () { /* 아래에서 다시 확인 */ }); }
     }
     setTimeout(function () {
-      if (isPlaying(root)) { return; }
+      if (isPlaying(root)) { notifyHost('playing'); return; }
       if (attempt < 2) { tryPlay(root, attempt + 1); return; }
+      notifyHost('blocked');
       showToast('브라우저가 자동 재생을 막았습니다. 영상을 한 번 눌러 주세요.', { buttons: [diagButton], timeout: 15000 });
     }, 2000);
   }

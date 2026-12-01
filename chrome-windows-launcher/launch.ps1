@@ -22,9 +22,13 @@ function Show-Message([string]$text) {
     [void][System.Windows.Forms.MessageBox]::Show($text, 'K-MOOC 강의 열기')
 }
 
-function Write-Log([string]$text) {
+function Write-Log([string]$text, [switch]$Append) {
     $line = '{0} {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $text
-    Set-Content -LiteralPath $logFile -Value $line -Encoding UTF8
+    if ($Append) {
+        Add-Content -LiteralPath $logFile -Value $line -Encoding UTF8
+    } else {
+        Set-Content -LiteralPath $logFile -Value $line -Encoding UTF8
+    }
 }
 
 # 크롬 찾기
@@ -58,6 +62,12 @@ $chromeReads  = $toChrome.GetClientHandleAsString()
 $chromeWrites = $fromChrome.GetClientHandleAsString()
 $pipeOption   = '--remote-debugging-io-pipes={0},{1}' -f $chromeReads, $chromeWrites
 
+# KMOOC_EXTRA_ARGS(줄바꿈으로 구분)는 시험용이다.
+$extra = @()
+if ($env:KMOOC_EXTRA_ARGS) {
+    $extra = @($env:KMOOC_EXTRA_ARGS -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+}
+
 $arguments = @(
     '--remote-debugging-pipe'
     $pipeOption
@@ -66,6 +76,7 @@ $arguments = @(
     '--no-first-run'
     '--no-default-browser-check'
     '--autoplay-policy=no-user-gesture-required'
+    $extra
     ('"{0}"' -f $Url)
 ) -join ' '
 
@@ -116,7 +127,8 @@ try {
 
 if ($null -eq $response) {
     # 전용 창이 이미 켜져 있으면 새로 뜬 크롬은 그 창에 주소만 넘기고 바로 끝난다.
-    Write-Log '응답 없음(전용 창이 이미 켜져 있었을 수 있음)'
+    # 먼저 켠 창이 남긴 기록을 지우지 않도록 덧붙인다.
+    Write-Log '응답 없음(전용 창이 이미 켜져 있었을 수 있음)' -Append
 }
 
 $process.WaitForExit()

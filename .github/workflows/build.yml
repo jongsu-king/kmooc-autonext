@@ -1,0 +1,135 @@
+# 올릴 때마다 실제 Windows와 macOS에서 빌드하고 시험한다.
+# v로 시작하는 태그를 올리면 빌드한 프로그램을 릴리스에 붙인다.
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 환경 확인
+        shell: powershell
+        run: |
+          "Windows PowerShell $($PSVersionTable.PSVersion)"
+          (Get-CimInstance Win32_OperatingSystem).Caption
+          $chrome = Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'
+          if (Test-Path $chrome) { "Chrome $((Get-Item $chrome).VersionInfo.ProductVersion)" } else { 'Chrome not found in Program Files' }
+          dotnet --version
+
+      - name: 전용 크롬 창 스크립트 시험 (실제 Chrome)
+        shell: powershell
+        run: .\chrome-windows-launcher\test\run_test.ps1
+
+      - name: WebView2 런타임 확인 (없으면 설치)
+        shell: powershell
+        run: |
+          $id = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $keys = @(
+            "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$id",
+            "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id",
+            "HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id"
+          )
+          $version = $null
+          foreach ($key in $keys) {
+            if (Test-Path $key) {
+              $pv = (Get-ItemProperty $key).pv
+              if ($pv -and $pv -ne '0.0.0.0') { $version = $pv; break }
+            }
+          }
+          if ($version) {
+            "WebView2 runtime $version"
+          } else {
+            'WebView2 runtime not found. Installing the Evergreen bootstrapper from Microsoft.'
+            $setup = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $setup
+            Start-Process $setup -ArgumentList '/silent', '/install' -Wait
+          }
+
+      - name: 앱 빌드
+        shell: cmd
+        run: windows-app\build.cmd
+
+      - name: 앱 시험 (흉내 서버, K-MOOC에는 접속하지 않음)
+        shell: powershell
+        run: .\windows-app\test\run_test.ps1 -Out (Join-Path $env:RUNNER_TEMP 'app-test')
+
+      - name: 시험 기록 보관
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-test-logs
+          path: ${{ runner.temp }}/app-test
+          if-no-files-found: ignore
+
+      - name: 묶기
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Get-ChildItem windows-app\build -Recurse -File | ForEach-Object { $_.FullName.Substring((Resolve-Path windows-app\build).Path.Length + 1) }
+          Compress-Archive -Path windows-app\build\* -DestinationPath dist\KMOOC-AutoNext-Windows.zip
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-app
+          path: dist/KMOOC-AutoNext-Windows.zip
+
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 앱 빌드 (Apple Silicon, Intel 겸용)
+        run: ARCHS="arm64 x86_64" ./mac-app/build.sh
+
+      - name: 확인
+        run: |
+          lipo -archs "mac-app/build/K-MOOC 자동재생.app/Contents/MacOS/KMOOCAutoNext"
+          codesign --verify --verbose=1 "mac-app/build/K-MOOC 자동재생.app"
+
+      - name: 전용 크롬 창 스크립트 문법 확인
+        run: zsh -n chrome-mac-launcher/launch.zsh && zsh -n chrome-mac-launcher/install.sh
+
+      - name: 묶기
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent "mac-app/build/K-MOOC 자동재생.app" dist/KMOOC-AutoNext-macOS.zip
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-app
+          path: dist/KMOOC-AutoNext-macOS.zip
+
+  release:
+    name: 릴리스
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '*-app'
+          path: dist
+          merge-multiple: true
+
+      - name: 릴리스 만들기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la dist
+          gh release create "$GITHUB_REF_NAME" dist/*.zip --title "$GITHUB_REF_NAME" --notes-file .github/release-notes.md

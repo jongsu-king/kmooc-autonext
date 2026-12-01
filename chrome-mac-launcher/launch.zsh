@@ -42,7 +42,13 @@ printf '{"id":1,"method":"Extensions.loadUnpacked","params":{"path":"%s"}}\0' "$
 
 RESP=""
 IFS= read -r -u 6 -t 30 -d '' RESP
-print -r -- "$(/bin/date '+%Y-%m-%d %H:%M:%S') ${RESP:-응답 없음}" > "$LOG"
+STAMP="$(/bin/date '+%Y-%m-%d %H:%M:%S')"
+if [[ -n "$RESP" ]]; then
+  print -r -- "$STAMP $RESP" > "$LOG"
+else
+  # 전용 창이 이미 켜져 있으면 응답이 없다. 먼저 켠 창이 남긴 기록을 지우지 않도록 덧붙인다.
+  print -r -- "$STAMP 응답 없음(전용 창이 이미 켜져 있었을 수 있음)" >> "$LOG"
+fi
 if [[ "$RESP" != *'"result"'* ]]; then
   # 이미 켜져 있는 전용 창으로 넘겨진 경우에는 응답이 없다. 그때는 알리지 않는다.
   if kill -0 $CPID 2>/dev/null; then alert "자동 다음 영상을 크롬에 넣지 못했습니다. 강의는 볼 수 있지만 자동으로 넘어가지 않습니다."; fi
