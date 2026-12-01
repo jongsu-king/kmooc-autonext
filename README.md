@@ -2,7 +2,7 @@
 
 K-MOOC(`lms.kmooc.kr`) 강의 영상이 끝나면 다음 영상으로 자동으로 넘어가 재생해 주는 도구입니다. 같은 일을 하는 두 가지 형태가 들어 있습니다.
 
-- **크롬 확장 프로그램** (`chrome-extension/`): 크롬에서 K-MOOC를 볼 때 씁니다.
+- **크롬 확장 프로그램** (`chrome-extension/`): 크롬에서 K-MOOC를 볼 때 씁니다. macOS와 Windows에는 더블클릭으로 전용 크롬 창을 여는 실행 스크립트도 들어 있습니다.
 - **Mac 전용 앱** (`mac-app/`): K-MOOC만 여는 작은 앱입니다. 브라우저 설정을 건드리지 않습니다.
 
 *Auto-advance for K-MOOC (lms.kmooc.kr) lectures: when a video finishes, it moves on to the next one and starts playing. Ships as a Chrome extension and as a small macOS app. Unofficial; not affiliated with K-MOOC.*
@@ -49,7 +49,7 @@ K-MOOC 강의는 한 주 분량이 짧은 영상 여러 편으로 나뉘어 있�
 | | 크롬 확장 프로그램 | Mac 전용 앱 |
 |---|---|---|
 | 쓸 수 있는 곳 | 크롬이 있는 Windows, macOS, Linux | macOS 13.3 이상 |
-| 설치 | 크롬 설정 화면에서 폴더를 불러오기. macOS에서는 전용 크롬 창 실행 아이콘도 가능 | 스크립트로 빌드해서 응용 프로그램 폴더에 넣기 |
+| 설치 | 크롬 설정 화면에서 폴더를 불러오기. macOS와 Windows에서는 전용 크롬 창 실행 아이콘도 가능 | 스크립트로 빌드해서 응용 프로그램 폴더에 넣기 |
 | 필요한 것 | Google Chrome | Xcode Command Line Tools(빌드할 때) |
 | 로그인 | 크롬에 저장된 로그인 그대로 | 앱 안에서 따로 로그인(앱에 저장됨) |
 | "이어 보기" 확인 창 | 건드리지 않음(직접 눌러야 함) | 자동으로 넘어온 영상에서는 10초 뒤 대신 "확인" |
@@ -100,7 +100,32 @@ zsh chrome-mac-launcher/install.sh
 
 지우려면 `K-MOOC 강의 열기.app`과 `~/Library/Application Support/K-MOOC AutoNext` 폴더를 지웁니다.
 
-### 설치 방법 3. 사용자 스크립트로 쓰기
+### 설치 방법 3. Windows에서 전용 크롬 창으로 쓰기
+
+> **아직 Windows에서 실행해 보지 못했습니다.** macOS용(방법 2)과 같은 방식으로 썼고 문법 점검만 했습니다. 안 되면 방법 1을 쓰고, 어떤 오류가 났는지 이슈로 알려 주세요.
+
+평소 쓰는 크롬의 설정을 건드리지 않는 방법입니다.
+
+1. 이 저장소를 내려받아 압축을 풉니다.
+2. `chrome-windows-launcher` 폴더의 `install.cmd`를 더블클릭합니다. 내려받은 파일이라 Windows가 실행 전에 경고를 띄울 수 있습니다.
+3. 바탕 화면에 생긴 **K-MOOC AutoNext** 바로 가기를 더블클릭하면 자동 넘김이 들어간 K-MOOC 전용 크롬 창이 열립니다. 처음 한 번은 그 창에서 로그인해야 합니다.
+
+설치 스크립트(`install.ps1`)가 하는 일:
+
+1. `chrome-extension/`의 두 파일과 `launch.ps1`을 `%LOCALAPPDATA%\KMOOC-AutoNext`에 복사합니다.
+2. 바탕 화면에 바로 가기를 만듭니다. 바로 가기는 `powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File launch.ps1`을 실행합니다. `-ExecutionPolicy Bypass`는 그 실행 한 번에만 적용되고 시스템의 스크립트 실행 설정은 바꾸지 않습니다.
+
+실행 스크립트(`launch.ps1`)가 하는 일은 macOS용과 같습니다.
+
+- 전용 프로필(`%LOCALAPPDATA%\KMOOC-AutoNext\Chrome`)로 크롬을 띄웁니다.
+- 크롬을 `--remote-debugging-pipe --enable-unsafe-extension-debugging` 옵션으로 띄우고 확장 프로그램을 불러오라는 명령 하나를 보냅니다. Windows에서는 파이프의 핸들 값을 `--remote-debugging-io-pipes` 옵션으로 넘깁니다.
+- 이 창에서만 자동 재생을 허용합니다(`--autoplay-policy=no-user-gesture-required`).
+- 결과를 `%LOCALAPPDATA%\KMOOC-AutoNext\launcher.log`에 한 줄 남깁니다.
+- 숨겨진 PowerShell 창이 크롬이 꺼질 때까지 남아 통로를 잡고 있습니다. Windows에 기본으로 들어 있는 Windows PowerShell 5.1을 쓰고, 따로 설치할 것은 없습니다.
+
+지우려면 바탕 화면의 바로 가기와 `%LOCALAPPDATA%\KMOOC-AutoNext` 폴더를 지웁니다.
+
+### 설치 방법 4. 사용자 스크립트로 쓰기
 
 `chrome-extension/content.js`의 맨 위에는 사용자 스크립트 머리말(`// ==UserScript==`)이 들어 있어서 Tampermonkey 같은 사용자 스크립트 관리자에 파일 내용을 그대로 붙여 넣을 수 있습니다. 이 방법은 직접 시험하지 않았습니다.
 
@@ -120,7 +145,7 @@ zsh chrome-mac-launcher/install.sh
 
 ### 설정 바꾸기
 
-기다리는 시간을 바꾸려면 `content.js` 위쪽의 `COUNTDOWN_SEC = 5`를 원하는 초로 고칩니다. 고친 뒤 `chrome://extensions`에서 확장 프로그램의 새로 고침 버튼을 누릅니다(방법 2를 쓰면 설치 스크립트를 다시 실행합니다).
+기다리는 시간을 바꾸려면 `content.js` 위쪽의 `COUNTDOWN_SEC = 5`를 원하는 초로 고칩니다. 고친 뒤 `chrome://extensions`에서 확장 프로그램의 새로 고침 버튼을 누릅니다(방법 2나 3을 쓰면 설치 스크립트를 다시 실행합니다).
 
 ---
 
@@ -215,7 +240,7 @@ K-MOOC 강의실은 Moodle 기반 LMS이고 영상 플레이어는 video.js입�
 
 **자동 재생이 막히는 경우**
 
-크롬은 사용자가 한 번도 누르지 않은 페이지에서 소리 있는 영상을 재생하지 못하게 합니다. 첫 영상에서 재생을 한 번 누르면 같은 사이트 안에서 넘어간 페이지들은 이어서 재생이 허용됩니다. 전용 크롬 창(방법 2)과 Mac 전용 앱은 처음부터 자동 재생을 허용해 두어서 이 문제가 없습니다.
+크롬은 사용자가 한 번도 누르지 않은 페이지에서 소리 있는 영상을 재생하지 못하게 합니다. 첫 영상에서 재생을 한 번 누르면 같은 사이트 안에서 넘어간 페이지들은 이어서 재생이 허용됩니다. 전용 크롬 창(방법 2, 3)과 Mac 전용 앱은 처음부터 자동 재생을 허용해 두어서 이 문제가 없습니다.
 
 ## 개인정보와 보안
 
@@ -224,14 +249,15 @@ K-MOOC 강의실은 Moodle 기반 LMS이고 영상 플레이어는 video.js입�
 - 저장하는 것은 켬/끔 설정과 "방금 자동으로 넘어왔다"는 표시뿐이고, 브라우저 안에만 있습니다.
 - **진단 복사**는 주소의 경로와 번호, 플레이어 상태, 다음 영상 설정 값, 목록 링크의 주소(최대 15개), 브라우저 종류를 클립보드에 넣습니다. 강의 제목, 이름, 쿠키는 넣지 않습니다. 붙여 넣기 전에는 어디로도 가지 않습니다.
 - Mac 전용 앱의 로그인 정보는 앱의 저장소에만 있습니다. 기록 파일에는 주소의 경로와 숫자 번호만 남습니다.
-- 전용 크롬 창(방법 2)은 크롬을 디버깅 통로와 함께 띄웁니다. 그 통로는 실행 스크립트가 만든 이름 있는 파이프이고 네트워크 포트를 열지 않습니다.
+- 전용 크롬 창(방법 2, 3)은 크롬을 디버깅 통로와 함께 띄웁니다. 그 통로는 실행 스크립트와 그 크롬만 쓰는 파이프이고 네트워크 포트를 열지 않습니다.
 
 ## 확인한 환경
 
 - **크롬 확장 프로그램**: 2026-12-01, macOS, Chrome 158, 전용 크롬 창(방법 2). 실제 K-MOOC 강좌에서 영상 두 편이 연속으로 넘어가 소리와 함께 재생되는 것을 확인했습니다. 모의 사이트로는 세 편 연속과 "다음 영상 없음"까지 확인했습니다.
 - **Mac 전용 앱**: 2026-12-01, macOS(Apple Silicon). 실제 K-MOOC 강좌에서 영상 여러 편이 연속으로 넘어가 재생되고 진도가 반영되는 것을 확인했습니다. 흉내 서버 시험(`mac-app/test/`)으로는 다섯 편 연속, 이어 보기 자동 확인, 큰 화면 이어 가기, 끄기, 창 닫기를 확인했습니다.
 - 확인한 강좌는 하나입니다. 강좌마다 플레이어 설정이 다를 수 있습니다.
-- 직접 시험하지 않은 것: 방법 1의 설치 절차, Windows와 Linux, Intel Mac, 사용자 스크립트(방법 3), 유튜브 영상을 쓰는 강의.
+- **Windows용 전용 크롬 창(방법 3)**: Windows에서 실행해 보지 못했습니다. 괄호와 따옴표 짝, 파일 인코딩만 점검했습니다.
+- 직접 시험하지 않은 것: 방법 1의 설치 절차, Windows와 Linux, Intel Mac, 사용자 스크립트(방법 4), 유튜브 영상을 쓰는 강의.
 
 ### Mac 앱 시험 돌려 보기
 
@@ -246,7 +272,7 @@ cd mac-app && ./build.sh && test/run_test.sh /tmp/kmooc-test
 ## 문제 해결
 
 **"자동 다음 영상: 켜짐" 알림이 안 뜹니다.**
-확장 프로그램이 설치되지 않았거나 꺼져 있습니다. `chrome://extensions`에서 켜져 있는지, 개발자 모드가 켜져 있는지 봅니다. 전용 크롬 창이라면 `~/Library/Application Support/K-MOOC AutoNext/launcher.log`에 `"result"`가 적혀 있는지 봅니다. 영상 창의 주소가 `lms.kmooc.kr/mod/vod/`로 시작하지 않는 강의는 지원하지 않습니다.
+확장 프로그램이 설치되지 않았거나 꺼져 있습니다. `chrome://extensions`에서 켜져 있는지, 개발자 모드가 켜져 있는지 봅니다. 전용 크롬 창이라면 `launcher.log`에 `"result"`가 적혀 있는지 봅니다(macOS는 `~/Library/Application Support/K-MOOC AutoNext/`, Windows는 `%LOCALAPPDATA%\KMOOC-AutoNext\`). 영상 창의 주소가 `lms.kmooc.kr/mod/vod/`로 시작하지 않는 강의는 지원하지 않습니다.
 
 **영상이 끝났는데 넘어가지 않습니다.**
 알림에서 자동 넘김이 꺼져 있지 않은지 봅니다. "다음 영상을 찾지 못했습니다"가 떴다면 그 주차의 마지막 영상이거나, 강좌 설정이 확인한 것과 다른 경우입니다. **진단 복사**를 눌러 복사된 내용을 이슈에 붙여 주세요.
@@ -272,6 +298,10 @@ chrome-extension/          크롬 확장 프로그램
 chrome-mac-launcher/       macOS용 전용 크롬 창
   install.sh               파일을 복사하고 실행 아이콘(.app)을 만든다
   launch.zsh               전용 프로필로 크롬을 띄우고 확장 프로그램을 넣는다
+chrome-windows-launcher/   Windows용 전용 크롬 창
+  install.cmd              더블클릭하면 install.ps1을 실행한다
+  install.ps1              파일을 복사하고 바탕 화면 바로 가기를 만든다
+  launch.ps1               전용 프로필로 크롬을 띄우고 확장 프로그램을 넣는다
 mac-app/                   Mac 전용 앱 "K-MOOC 자동재생"
   Sources/main.swift       앱 본체(AppKit + WKWebView)
   Resources/autonext.js    영상 창에 넣는 자동 넘김 스크립트
@@ -285,6 +315,7 @@ mac-app/                   Mac 전용 앱 "K-MOOC 자동재생"
 ## 변경 내역
 
 - **2026-12-01**: 크롬 확장 프로그램 0.1.1, macOS용 전용 크롬 창 실행 스크립트, Mac 전용 앱 1.0.0 공개.
+- **2026-12-01**: Windows용 전용 크롬 창 실행 스크립트 추가(Windows에서 아직 실행해 보지 못함).
 
 ## 라이선스
 

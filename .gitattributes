@@ -1,0 +1,3 @@
+# Windows 스크립트는 바이트 그대로 둔다(CRLF, .ps1은 UTF-8 BOM).
+*.ps1 -text
+*.cmd -text
