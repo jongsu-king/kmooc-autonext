@@ -199,9 +199,14 @@ namespace KmoocAutoNext
             sb.Append(EnabledScript()).Append("\n");
             sb.Append("if(location.pathname.indexOf('").Append(ViewerPath).Append("')!==0){return;}\n");
             sb.Append("if(window.top!==window){return;}\n");
+            sb.Append("var post=function(t,d){try{window.chrome.webview.postMessage('kmoocAutoNext|'+t+'|'+(d||''));}catch(e){}};\n");
             sb.Append("var run=function(){\n");
+            sb.Append("if(window.__kmoocAutoNext){return;}\n");   // 이미 들어가 있으면 건너뛴다
+            sb.Append("post('ready');\n");
+            sb.Append("try{\n");
             sb.Append(contentScript);
-            sb.Append("\n};\n");
+            sb.Append("\n}catch(e){post('error',String((e&&e.message)||e));}\n");
+            sb.Append("};\n");
             sb.Append("if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',run);}else{run();}\n");
             sb.Append("})();");
             return sb.ToString();
@@ -360,6 +365,13 @@ namespace KmoocAutoNext
             Core.Settings.IsStatusBarEnabled = false;
             scriptId = await Core.AddScriptToExecuteOnDocumentCreatedAsync(App.BuildScript());
 
+            // 사이트가 새로 연 창의 첫 페이지에는 위에서 등록한 스크립트가 들어가지 않는 경우가 있어서,
+            // 페이지가 준비되면 한 번 더 넣는다. 이미 들어가 있으면 스크립트가 스스로 건너뛴다.
+            Core.DOMContentLoaded += async (s, e) =>
+            {
+                try { await Core.ExecuteScriptAsync(App.BuildScript()); } catch (Exception) { }
+            };
+
             Core.NewWindowRequested += OnNewWindowRequested;
             Core.WindowCloseRequested += (s, e) => { reallyClose = true; Close(); };
             Core.DocumentTitleChanged += (s, e) => UpdateTitle();
@@ -433,6 +445,12 @@ namespace KmoocAutoNext
 
             switch (type)
             {
+                case "ready":
+                    App.Log(where + "뷰어 준비");
+                    break;
+                case "error":
+                    App.Log(where + "스크립트 오류: " + detail);
+                    break;
                 case "ended":
                     App.Log(where + "영상 끝");
                     break;
