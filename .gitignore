@@ -1,0 +1,5 @@
+# chrome-mac-launcher/install.sh 가 만드는 실행 아이콘
+*.app/
+# mac-app/build.sh 의 빌드 결과
+build/
+.DS_Store

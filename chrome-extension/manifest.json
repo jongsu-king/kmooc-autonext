@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "K-MOOC 자동 다음 영상",
+  "version": "0.1.1",
+  "description": "K-MOOC 강의 영상이 끝나면 다음 영상으로 자동으로 넘어가 재생합니다.",
+  "content_scripts": [
+    {
+      "matches": ["https://lms.kmooc.kr/mod/vod/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}
