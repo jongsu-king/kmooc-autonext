@@ -1,19 +1,22 @@
 # K-MOOC 자동 다음 영상
 
-K-MOOC(`lms.kmooc.kr`) 강의 영상이 끝나면 다음 영상으로 자동으로 넘어가 재생해 주는 도구입니다. 같은 일을 하는 두 가지 형태가 들어 있습니다.
+K-MOOC(`lms.kmooc.kr`) 강의 영상이 끝나면 다음 영상으로 자동으로 넘어가 재생해 주는 도구입니다. 같은 일을 하는 세 가지 형태가 들어 있습니다.
 
 - **크롬 확장 프로그램** (`chrome-extension/`): 크롬에서 K-MOOC를 볼 때 씁니다. macOS와 Windows에는 더블클릭으로 전용 크롬 창을 여는 실행 스크립트도 들어 있습니다.
 - **Mac 전용 앱** (`mac-app/`): K-MOOC만 여는 작은 앱입니다. 브라우저 설정을 건드리지 않습니다.
+- **Windows 전용 앱** (`windows-app/`): Mac 전용 앱과 같은 방식의 Windows용 프로그램입니다.
 
-*Auto-advance for K-MOOC (lms.kmooc.kr) lectures: when a video finishes, it moves on to the next one and starts playing. Ships as a Chrome extension and as a small macOS app. Unofficial; not affiliated with K-MOOC.*
+*Auto-advance for K-MOOC (lms.kmooc.kr) lectures: when a video finishes, it moves on to the next one and starts playing. Ships as a Chrome extension, a macOS app and a Windows app. Unofficial; not affiliated with K-MOOC.*
 
 ## 목차
 
+- [내려받기](#내려받기)
 - [왜 필요한가](#왜-필요한가)
 - [하는 일과 하지 않는 일](#하는-일과-하지-않는-일)
 - [어느 것을 쓸까](#어느-것을-쓸까)
 - [크롬 확장 프로그램](#크롬-확장-프로그램)
 - [Mac 전용 앱](#mac-전용-앱)
+- [Windows 전용 앱](#windows-전용-앱)
 - [동작 원리](#동작-원리)
 - [개인정보와 보안](#개인정보와-보안)
 - [확인한 환경](#확인한-환경)
@@ -21,6 +24,20 @@ K-MOOC(`lms.kmooc.kr`) 강의 영상이 끝나면 다음 영상으로 자동으�
 - [폴더 구조](#폴더-구조)
 - [변경 내역](#변경-내역)
 - [라이선스](#라이선스)
+
+## 내려받기
+
+전용 앱은 [릴리스 페이지](https://github.com/jongsu-king/kmooc-autonext/releases/latest)에서 받을 수 있습니다.
+
+| 파일 | 대상 |
+|---|---|
+| `KMOOC-AutoNext-Windows.zip` | Windows 10, 11 |
+| `KMOOC-AutoNext-macOS.zip` | macOS 13.3 이상 (Apple Silicon, Intel 겸용) |
+
+- **Windows**: 압축을 풀고 `KMOOC-AutoNext` 폴더 안의 `KMOOCAutoNext.exe`를 실행합니다. 처음 실행할 때 "Windows의 PC 보호" 화면이 뜨면 **추가 정보 → 실행**을 누릅니다.
+- **macOS**: 압축을 풀고 `K-MOOC 자동재생.app`을 응용 프로그램 폴더로 옮깁니다. 처음 열 때 경고가 뜨면 **시스템 설정 → 개인정보 보호 및 보안**에서 **그래도 열기**를 누릅니다.
+
+두 경고 모두 Microsoft나 Apple에 돈을 내고 서명하지 않은 프로그램이라 뜨는 것입니다. 릴리스의 파일은 이 저장소의 소스를 GitHub Actions에서 그대로 빌드한 것이고, 꺼려지면 아래 설명대로 직접 빌드해서 쓸 수 있습니다. 크롬 확장 프로그램은 저장소를 내려받아 설치합니다([크롬 확장 프로그램](#크롬-확장-프로그램) 참고).
 
 ## 왜 필요한가
 
@@ -46,17 +63,17 @@ K-MOOC 강의는 한 주 분량이 짧은 영상 여러 편으로 나뉘어 있�
 
 ## 어느 것을 쓸까
 
-| | 크롬 확장 프로그램 | Mac 전용 앱 |
-|---|---|---|
-| 쓸 수 있는 곳 | 크롬이 있는 Windows, macOS, Linux | macOS 13.3 이상 |
-| 설치 | 크롬 설정 화면에서 폴더를 불러오기. macOS와 Windows에서는 전용 크롬 창 실행 아이콘도 가능 | 스크립트로 빌드해서 응용 프로그램 폴더에 넣기 |
-| 필요한 것 | Google Chrome | Xcode Command Line Tools(빌드할 때) |
-| 로그인 | 크롬에 저장된 로그인 그대로 | 앱 안에서 따로 로그인(앱에 저장됨) |
-| "이어 보기" 확인 창 | 건드리지 않음(직접 눌러야 함) | 자동으로 넘어온 영상에서는 10초 뒤 대신 "확인" |
-| 전체 화면으로 보던 중 넘어갈 때 | 전체 화면이 풀림 | 창 전체 화면으로 이어 감 |
-| 동작 기록 | 없음 | `~/Library/Logs/KMOOCAutoNext.log` |
+| | 크롬 확장 프로그램 | Mac 전용 앱 | Windows 전용 앱 |
+|---|---|---|---|
+| 쓸 수 있는 곳 | 크롬이 있는 Windows, macOS, Linux | macOS 13.3 이상 | Windows 10, 11 |
+| 설치 | 크롬 설정 화면에서 폴더를 불러오기. macOS와 Windows에서는 전용 크롬 창 실행 아이콘도 가능 | 내려받아 응용 프로그램 폴더에 넣기(직접 빌드도 가능) | 내려받아 압축을 풀고 실행(직접 빌드도 가능) |
+| 필요한 것 | Google Chrome | 없음(직접 빌드할 때만 Xcode Command Line Tools) | 없음(WebView2 런타임과 .NET Framework 4.8은 Windows에 들어 있음) |
+| 로그인 | 크롬에 저장된 로그인 그대로 | 앱 안에서 따로 로그인(앱에 저장됨) | 앱 안에서 따로 로그인(앱에 저장됨) |
+| "이어 보기" 확인 창 | 건드리지 않음(직접 눌러야 함) | 자동으로 넘어온 영상에서는 10초 뒤 대신 "확인" | 자동으로 넘어온 영상에서는 10초 뒤 대신 "확인" |
+| 전체 화면으로 보던 중 넘어갈 때 | 전체 화면이 풀림 | 창 전체 화면으로 이어 감 | 전체 화면이 풀림 |
+| 동작 기록 | 없음 | `~/Library/Logs/KMOOCAutoNext.log` | `%LOCALAPPDATA%\KMOOC-AutoNext\app\app.log` |
 
-평소 크롬으로 K-MOOC를 본다면 확장 프로그램이 간단합니다. Mac에서 자리를 비운 채 여러 편을 이어 보려면 전용 앱이 더 낫습니다.
+평소 크롬으로 K-MOOC를 본다면 확장 프로그램이 간단합니다. 자리를 비운 채 여러 편을 이어 보려면 전용 앱이 더 낫습니다. 전용 앱은 "이어 보기" 확인 창에서 멈추지 않고, 자동 재생이 막히는 일도 없습니다.
 
 ---
 
@@ -102,7 +119,7 @@ zsh chrome-mac-launcher/install.sh
 
 ### 설치 방법 3. Windows에서 전용 크롬 창으로 쓰기
 
-> **아직 Windows에서 실행해 보지 못했습니다.** macOS용(방법 2)과 같은 방식으로 썼고 문법 점검만 했습니다. 안 되면 방법 1을 쓰고, 어떤 오류가 났는지 이슈로 알려 주세요.
+> 이 스크립트는 올릴 때마다 GitHub의 Windows 기계에서 자동으로 시험합니다(설치, 바로 가기, 크롬에 확장 프로그램 넣기, 두 번 실행, 크롬을 끄면 같이 끝나기). 실제 K-MOOC 강의에서는 아직 확인하지 못했습니다.
 
 평소 쓰는 크롬의 설정을 건드리지 않는 방법입니다.
 
@@ -156,7 +173,7 @@ zsh chrome-mac-launcher/install.sh
 ### 필요한 것
 
 - macOS 13.3 이상
-- Xcode Command Line Tools. 없으면 터미널에서 `xcode-select --install`로 설치합니다.
+- 직접 빌드할 때만: Xcode Command Line Tools. 없으면 터미널에서 `xcode-select --install`로 설치합니다.
 
 ### 빌드와 설치
 
@@ -168,7 +185,7 @@ cd mac-app
 ./build.sh
 ```
 
-`mac-app/build/K-MOOC 자동재생.app`이 만들어집니다. 이 앱을 응용 프로그램 폴더로 옮기면 설치가 끝납니다. 빌드는 지금 쓰는 Mac의 종류(Apple Silicon 또는 Intel)에 맞춰지고, 서명은 임시 서명(ad-hoc)입니다. 직접 빌드한 앱은 인터넷에서 받은 파일이 아니라서 보안 경고 없이 열립니다. 미리 빌드한 앱은 배포하지 않습니다.
+`mac-app/build/K-MOOC 자동재생.app`이 만들어집니다. 이 앱을 응용 프로그램 폴더로 옮기면 설치가 끝납니다. 빌드는 지금 쓰는 Mac의 종류(Apple Silicon 또는 Intel)에 맞춰지고, `ARCHS="arm64 x86_64" ./build.sh`로 실행하면 두 종류 모두에서 도는 앱이 됩니다. 서명은 임시 서명(ad-hoc)입니다. 직접 빌드한 앱은 인터넷에서 받은 파일이 아니라서 보안 경고 없이 열립니다. 빌드하지 않고 쓰려면 [내려받기](#내려받기)의 파일을 받습니다.
 
 ### 사용법
 
@@ -214,6 +231,50 @@ cd mac-app
 
 ---
 
+## Windows 전용 앱
+
+`K-MOOC 자동재생`의 Windows판입니다. K-MOOC만 여는 창이고, 화면은 Windows에 들어 있는 WebView2(Edge와 같은 엔진)로 그립니다. C# 파일 하나(`windows-app/Program.cs`, WinForms + WebView2)로 되어 있고, 자동 넘김 스크립트는 크롬 확장 프로그램의 `content.js`를 그대로 넣어 씁니다.
+
+### 필요한 것
+
+- Windows 10 또는 11
+- WebView2 런타임. Windows 11과 요즘의 Windows 10에는 들어 있습니다. 없으면 앱이 알려 주고, Microsoft의 WebView2 내려받기 페이지에서 "Evergreen Bootstrapper"를 받아 설치하면 됩니다.
+- .NET Framework 4.8. Windows 10(2019년 5월 업데이트 이후)과 11에 들어 있습니다.
+
+### 설치
+
+**내려받아 쓰기**: [내려받기](#내려받기)의 `KMOOC-AutoNext-Windows.zip`을 받아 압축을 풀고 `KMOOCAutoNext.exe`를 실행합니다. 설치 과정은 없습니다. 같은 폴더의 다른 파일(`Microsoft.Web.WebView2.*.dll`, `runtimes` 폴더)도 함께 있어야 합니다.
+
+**직접 빌드**: [.NET SDK](https://dotnet.microsoft.com/download)를 설치한 뒤 `windows-app\build.cmd`를 실행합니다. `windows-app\build\KMOOCAutoNext.exe`가 만들어집니다.
+
+### 사용법
+
+1. 앱을 열면 K-MOOC 강의실(`lms.kmooc.kr`)이 열립니다. 로그인합니다. 로그인은 앱 안에 저장되어 다음에도 유지됩니다.
+2. 강좌에 들어가 영상을 엽니다. 영상은 앱의 새 창으로 열립니다.
+3. 영상이 끝나면 5초 카운트다운 뒤 다음 영상으로 넘어가 재생됩니다.
+
+다음에 앱을 열면 마지막으로 보던 K-MOOC 페이지에서 시작합니다.
+
+창 위쪽 막대에는 **←**(뒤로), **→**(앞으로), **새로 고침**, **강의실 홈**, **기록 파일** 버튼과 **"영상이 끝나면 자동으로 다음 영상 재생"** 체크 상자가 있습니다. 영상 창 안에는 크롬 확장 프로그램과 같은 알림(끄기 / 켜기, 취소, 진단 복사)이 뜹니다. 체크 상자와 알림의 끄기 / 켜기는 어느 쪽에서 바꿔도 서로 맞춰집니다.
+
+### 확장 프로그램에는 없는 기능
+
+- **"이어 보기" 확인 창 자동 확인**: 자동으로 넘어온 영상이 예전에 보다 만 영상이면 K-MOOC가 "이어서 보시겠습니까?"를 묻습니다. 자리에 없어도 멈추지 않도록 10초 뒤 "확인"을 대신 누릅니다. 직접 연 영상에서는 대신 누르지 않습니다.
+- **자동 재생 허용**: 앱 안에서는 누르지 않아도 영상이 재생되도록 설정되어 있습니다.
+- **닫을 때 기록 남기기**: 영상 창을 닫거나 앱을 끝낼 때 K-MOOC의 닫기 버튼을 거칩니다.
+
+Mac 전용 앱의 "큰 화면 이어 가기"는 Windows 전용 앱에 없습니다. 전체 화면으로 보던 중 넘어가면 전체 화면이 풀립니다.
+
+### 기록 파일
+
+앱은 `%LOCALAPPDATA%\KMOOC-AutoNext\app\app.log`에 동작을 한 줄씩 적습니다(열린 페이지, 영상 끝, 버튼 누름, 재생 시작 같은 것). 위쪽 막대의 **기록 파일** 버튼으로 엽니다. 주소는 경로와 숫자 번호만 남기고, 강의 제목이나 계정 정보는 적지 않습니다. 파일이 1 MB를 넘으면 지우고 새로 씁니다.
+
+### 지우기
+
+압축을 푼 폴더를 지웁니다. 로그인 정보와 설정까지 지우려면 `%LOCALAPPDATA%\KMOOC-AutoNext\app` 폴더도 지웁니다.
+
+---
+
 ## 동작 원리
 
 K-MOOC 강의실은 Moodle 기반 LMS이고 영상 플레이어는 video.js입니다. 영상 창의 주소는 `https://lms.kmooc.kr/mod/vod/viewer.php?id=<번호>`입니다. 아래 내용은 공개되어 있는 플레이어 스크립트와 실제 영상 창에서 확인한 것입니다.
@@ -240,7 +301,7 @@ K-MOOC 강의실은 Moodle 기반 LMS이고 영상 플레이어는 video.js입�
 
 **자동 재생이 막히는 경우**
 
-크롬은 사용자가 한 번도 누르지 않은 페이지에서 소리 있는 영상을 재생하지 못하게 합니다. 첫 영상에서 재생을 한 번 누르면 같은 사이트 안에서 넘어간 페이지들은 이어서 재생이 허용됩니다. 전용 크롬 창(방법 2, 3)과 Mac 전용 앱은 처음부터 자동 재생을 허용해 두어서 이 문제가 없습니다.
+크롬은 사용자가 한 번도 누르지 않은 페이지에서 소리 있는 영상을 재생하지 못하게 합니다. 첫 영상에서 재생을 한 번 누르면 같은 사이트 안에서 넘어간 페이지들은 이어서 재생이 허용됩니다. 전용 크롬 창(방법 2, 3)과 Mac·Windows 전용 앱은 처음부터 자동 재생을 허용해 두어서 이 문제가 없습니다.
 
 ## 개인정보와 보안
 
@@ -248,16 +309,18 @@ K-MOOC 강의실은 Moodle 기반 LMS이고 영상 플레이어는 video.js입�
 - 네트워크 요청은 하나뿐입니다. 다음 영상을 찾지 못했을 때 같은 사이트의 강좌 페이지(`/course/view.php`)를 한 번 읽습니다. 다른 서버로는 아무것도 보내지 않습니다.
 - 저장하는 것은 켬/끔 설정과 "방금 자동으로 넘어왔다"는 표시뿐이고, 브라우저 안에만 있습니다.
 - **진단 복사**는 주소의 경로와 번호, 플레이어 상태, 다음 영상 설정 값, 목록 링크의 주소(최대 15개), 브라우저 종류를 클립보드에 넣습니다. 강의 제목, 이름, 쿠키는 넣지 않습니다. 붙여 넣기 전에는 어디로도 가지 않습니다.
-- Mac 전용 앱의 로그인 정보는 앱의 저장소에만 있습니다. 기록 파일에는 주소의 경로와 숫자 번호만 남습니다.
+- Mac·Windows 전용 앱의 로그인 정보는 그 앱의 저장소에만 있습니다. 기록 파일에는 주소의 경로와 숫자 번호만 남습니다.
 - 전용 크롬 창(방법 2, 3)은 크롬을 디버깅 통로와 함께 띄웁니다. 그 통로는 실행 스크립트와 그 크롬만 쓰는 파이프이고 네트워크 포트를 열지 않습니다.
 
 ## 확인한 환경
 
-- **크롬 확장 프로그램**: 2026-12-01, macOS, Chrome 158, 전용 크롬 창(방법 2). 실제 K-MOOC 강좌에서 영상 두 편이 연속으로 넘어가 소리와 함께 재생되는 것을 확인했습니다. 모의 사이트로는 세 편 연속과 "다음 영상 없음"까지 확인했습니다.
+- **크롬 확장 프로그램**: 2026-12-01, macOS, Chrome 158, 전용 크롬 창(방법 2). 실제 K-MOOC 강좌에서 영상 두 편이 연속으로 넘어가 소리와 함께 재생되는 것을 확인했습니다. 모의 사이트로는 세 편 연속과 "다음 영상 없음"까지 확인했습니다. 이 확인은 0.1.1로 했고, 0.2.0은 모의 사이트로 다시 확인했습니다.
 - **Mac 전용 앱**: 2026-12-01, macOS(Apple Silicon). 실제 K-MOOC 강좌에서 영상 여러 편이 연속으로 넘어가 재생되고 진도가 반영되는 것을 확인했습니다. 흉내 서버 시험(`mac-app/test/`)으로는 다섯 편 연속, 이어 보기 자동 확인, 큰 화면 이어 가기, 끄기, 창 닫기를 확인했습니다.
 - 확인한 강좌는 하나입니다. 강좌마다 플레이어 설정이 다를 수 있습니다.
-- **Windows용 전용 크롬 창(방법 3)**: Windows에서 실행해 보지 못했습니다. 괄호와 따옴표 짝, 파일 인코딩만 점검했습니다.
-- 직접 시험하지 않은 것: 방법 1의 설치 절차, Windows와 Linux, Intel Mac, 사용자 스크립트(방법 4), 유튜브 영상을 쓰는 강의.
+- **Windows용 전용 크롬 창(방법 3)**: 2026-12-01, GitHub Actions의 Windows Server 2025, Chrome 158. 설치, 바탕 화면 바로 가기 만들기, 크롬에 확장 프로그램 넣기, 전용 창을 한 번 더 실행했을 때, 크롬을 끄면 스크립트가 끝나는 것을 확인했습니다. 실제 K-MOOC 강의에서는 확인하지 못했습니다(들어가는 확장 프로그램은 macOS에서 확인한 것과 같은 파일입니다).
+- **Windows 전용 앱**: 2026-12-01, 같은 환경(WebView2 런타임 157). 흉내 서버로 영상 다섯 편이 연속으로 넘어가는 것을 확인했습니다: "다음 영상보기" 버튼, 이어 보기 확인 창 자동 확인, 페이지 안의 다음 영상 주소, 강좌 목록에서 찾기(퀴즈 건너뜀), 마지막 영상에서 멈춤. 실제 K-MOOC 강의와 사람이 쓰는 Windows 10/11 PC에서는 아직 확인하지 못했습니다.
+- 위 Windows 시험과 Mac 앱 빌드는 저장소에 올릴 때마다 GitHub Actions가 다시 돌립니다(`.github/workflows/build.yml`).
+- 직접 시험하지 않은 것: 방법 1의 설치 절차, Linux, Intel Mac에서의 실행(빌드만 확인), 사용자 스크립트(방법 4), 유튜브 영상을 쓰는 강의.
 
 ### Mac 앱 시험 돌려 보기
 
@@ -268,6 +331,20 @@ cd mac-app && ./build.sh && test/run_test.sh /tmp/kmooc-test
 ```
 
 결과는 적어 준 폴더의 `app.log`(앱 기록)와 `server.log`(흉내 서버 기록)에 남습니다. `python3`와 macOS의 `afconvert`를 씁니다. 시험 중의 기록은 평소 기록 파일(`~/Library/Logs/KMOOCAutoNext.log`)에도 이어서 적힙니다.
+
+### Windows 시험 돌려 보기
+
+Windows에서 PowerShell로 실행합니다. 둘 다 실제 K-MOOC에는 접속하지 않습니다.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File chrome-windows-launcher\test\run_test.ps1
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows-app\test\run_test.ps1
+```
+
+첫 번째는 전용 크롬 창 스크립트를 창 없는 크롬으로 시험합니다(바탕 화면에 바로 가기가 만들어집니다). 두 번째는 Windows 전용 앱을 흉내 서버로 시험합니다. 먼저 `windows-app\build.cmd`로 빌드해 두어야 하고 `python`이 필요합니다. 흉내 서버는 Mac 앱의 것(`mac-app/test/mock_server.py`)을 같이 씁니다.
 
 ## 문제 해결
 
@@ -286,6 +363,12 @@ cd mac-app && ./build.sh && test/run_test.sh /tmp/kmooc-test
 **Mac 전용 앱에서 구글 계정으로 로그인이 안 됩니다.**
 구글 로그인이 실패 화면으로 넘어간 사례가 한 번 있었고 원인은 확인하지 못했습니다. 다른 로그인 방법을 써 보세요.
 
+**Windows 전용 앱이 "WebView2 런타임을 찾지 못했습니다"라고 합니다.**
+Microsoft의 WebView2 내려받기 페이지에서 "Evergreen Bootstrapper"를 받아 설치한 뒤 다시 실행합니다.
+
+**Windows 전용 앱에서 영상이 넘어가지 않습니다.**
+위쪽 막대의 **기록 파일**을 눌러 봅니다. 영상 창을 열었을 때 "뷰어 준비"가 적히고, 영상이 끝났을 때 "영상 끝"이 적혀야 합니다. 어디까지 적혔는지를 이슈에 알려 주세요.
+
 **진도가 반영되지 않는 것 같습니다.**
 이 도구는 진도 기록을 건드리지 않습니다. 영상을 끝까지 재생했는지, K-MOOC의 학습활동현황에서 확인해 보세요.
 
@@ -302,6 +385,7 @@ chrome-windows-launcher/   Windows용 전용 크롬 창
   install.cmd              더블클릭하면 install.ps1을 실행한다
   install.ps1              파일을 복사하고 바탕 화면 바로 가기를 만든다
   launch.ps1               전용 프로필로 크롬을 띄우고 확장 프로그램을 넣는다
+  test/run_test.ps1        실제 Windows에서 위 스크립트를 시험
 mac-app/                   Mac 전용 앱 "K-MOOC 자동재생"
   Sources/main.swift       앱 본체(AppKit + WKWebView)
   Resources/autonext.js    영상 창에 넣는 자동 넘김 스크립트
@@ -310,12 +394,21 @@ mac-app/                   Mac 전용 앱 "K-MOOC 자동재생"
   build.sh                 빌드 스크립트 → build/K-MOOC 자동재생.app
   test/mock_server.py      K-MOOC 영상 창을 흉내 내는 시험용 서버
   test/run_test.sh         흉내 서버로 연속 재생 시험
+windows-app/               Windows 전용 앱 "K-MOOC 자동재생"
+  Program.cs               앱 본체(WinForms + WebView2)
+  KMOOCAutoNext.csproj     프로젝트 파일(.NET Framework 4.8)
+  app.manifest, app.ico    앱 정보와 아이콘
+  build.cmd                빌드 스크립트 → build\KMOOCAutoNext.exe
+  test/run_test.ps1        흉내 서버로 연속 재생 시험
+  test/silent.m4a          시험용 무음 음원
+.github/workflows/build.yml  올릴 때마다 Windows·macOS에서 빌드하고 시험, 태그를 올리면 릴리스
 ```
 
 ## 변경 내역
 
 - **2026-12-01**: 크롬 확장 프로그램 0.1.1, macOS용 전용 크롬 창 실행 스크립트, Mac 전용 앱 1.0.0 공개.
-- **2026-12-01**: Windows용 전용 크롬 창 실행 스크립트 추가(Windows에서 아직 실행해 보지 못함).
+- **2026-12-01**: Windows용 전용 크롬 창 실행 스크립트 추가.
+- **2026-12-01 (v1.0.0)**: Windows 전용 앱 1.0.0 추가. 크롬 확장 프로그램 0.2.0(전용 앱과 주고받는 부분 추가, 확장 프로그램으로서의 동작은 그대로). 전용 크롬 창을 두 번 실행해도 기록 파일의 앞 기록이 남게 함. Mac 앱을 Apple Silicon·Intel 겸용으로 빌드. 실제 Windows에서의 자동 시험과 릴리스 추가.
 
 ## 라이선스
 
