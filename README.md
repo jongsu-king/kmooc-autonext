@@ -251,7 +251,11 @@ cd mac-app
 
 ### 설치
 
-**설치 프로그램으로 설치**: [내려받기](#내려받기)의 `KMOOC-AutoNext-Setup.exe`를 실행합니다. 설치 프로그램이 하는 일은 다음과 같습니다.
+**설치 프로그램으로 설치**: [내려받기](#내려받기)의 `KMOOC-AutoNext-Setup.exe`를 실행합니다. 첫 화면에서 **다음**, 이어서 **설치**를 누르면 끝납니다.
+
+![Windows 설치 프로그램의 첫 화면](docs/windows-setup.png)
+
+설치 프로그램이 하는 일은 다음과 같습니다.
 
 - 프로그램 파일을 `%LOCALAPPDATA%\Programs\KMOOC AutoNext`에 넣습니다. 지금 로그인한 사용자에게만 설치하고, 관리자 권한을 쓰지 않습니다.
 - 시작 메뉴에 **K-MOOC 자동재생** 아이콘을 만듭니다. 바탕 화면 아이콘은 설치 화면에서 끌 수 있습니다.
@@ -441,6 +445,7 @@ windows-app/               Windows 전용 앱 "K-MOOC 자동재생"
   installer/KMOOCAutoNext.iss   설치 프로그램 스크립트(Inno Setup)
   installer/build.ps1      설치 프로그램 만들기 → dist\KMOOC-AutoNext-Setup.exe
   installer/test/run_test.ps1   설치, 설치된 앱 실행, 덮어 설치, 제거 시험
+docs/windows-setup.png     설명서에 넣은 설치 화면(자동 시험 중에 찍은 것)
 .github/workflows/build.yml  올릴 때마다 Windows·macOS에서 빌드하고 시험, 태그를 올리면 릴리스
 ```
 
