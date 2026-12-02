@@ -1,4 +1,5 @@
-﻿# 설치 프로그램을 실제로 돌려 본다: 설치 → 설치된 앱으로 연속 재생 시험 → 덮어 설치 → 제거.
+﻿# 설치 프로그램을 실제로 돌려 본다:
+# 설치 → 설치된 앱으로 연속 재생 시험 → 덮어 설치 → 앱이 켜진 채 제거(멈춰야 함) → 제거.
 #
 # 사용: powershell -ExecutionPolicy Bypass -File windows-app\installer\test\run_test.ps1 [-SetupFile 설치파일] [-Out 결과폴더]
 # 먼저 windows-app\build.cmd와 windows-app\installer\build.ps1로 설치 파일을 만들어 둔다. python이 있어야 한다.
@@ -58,6 +59,22 @@ function Get-LinkTarget([string]$linkPath) {
     return [string]$shell.CreateShortcut($copy).TargetPath
 }
 
+# 화면 전체를 PNG로 찍는다.
+function Save-Screenshot([string]$path) {
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -AssemblyName System.Drawing
+    $bounds   = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $bitmap   = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+    try {
+        $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+        $bitmap.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+    } finally {
+        $graphics.Dispose()
+        $bitmap.Dispose()
+    }
+}
+
 function Read-Text([string]$path) {
     if (Test-Path -LiteralPath $path) { return [string](Get-Content -LiteralPath $path -Raw -Encoding UTF8) }
     return ''
@@ -77,13 +94,45 @@ New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $Out = (Resolve-Path -LiteralPath $Out).Path
 $setupLog     = Join-Path $Out 'setup.log'
 $setupAgain   = Join-Path $Out 'setup-again.log'
+$blockedLog   = Join-Path $Out 'uninstall-while-running.log'
 $uninstallLog = Join-Path $Out 'uninstall.log'
-foreach ($old in @($setupLog, $setupAgain, $uninstallLog)) {
+foreach ($old in @($setupLog, $setupAgain, $blockedLog, $uninstallLog)) {
     if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old }
 }
 
 $setupInfo = (Get-Item -LiteralPath $SetupFile)
 Write-Host ("Installer: {0} ({1:N0} bytes, version {2})" -f $setupInfo.Name, $setupInfo.Length, $setupInfo.VersionInfo.FileVersion)
+
+# ---- 0. 설치 화면을 띄워서 찍어 둔다 (참고용. 아무것도 설치하지 않고 끄며, 실패해도 시험은 계속한다) ----
+Write-Host ''
+Write-Host '== wizard screenshots =='
+try {
+    $null = Start-Process -FilePath $SetupFile -ArgumentList '/SP-' -PassThru
+    Start-Sleep -Seconds 8
+    Save-Screenshot (Join-Path $Out 'wizard-1.png')
+    # 첫 화면에서 Enter(다음)를 눌러 "설치 준비 완료" 화면까지만 간다. 설치는 누르지 않는다.
+    $wizardWindow = Get-Process | Where-Object { $_.ProcessName -like 'KMOOC-AutoNext-Setup*' -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+    if ($wizardWindow) {
+        $shell = New-Object -ComObject WScript.Shell
+        $null = $shell.AppActivate($wizardWindow.Id)
+        Start-Sleep -Milliseconds 500
+        [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+        Start-Sleep -Seconds 2
+        Save-Screenshot (Join-Path $Out 'wizard-2.png')
+        Write-Host "saved wizard-1.png and wizard-2.png (window title: $($wizardWindow.MainWindowTitle))"
+    } else {
+        Write-Host 'saved wizard-1.png (no wizard window was found)'
+    }
+} catch {
+    Write-Host "screenshots skipped: $($_.Exception.Message)"
+} finally {
+    Get-Process | Where-Object { $_.ProcessName -like 'KMOOC-AutoNext-Setup*' } | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
+}
+if ((Test-Path -LiteralPath $installed) -or (Test-Path -LiteralPath $registryKey)) {
+    Write-Host 'The wizard installed something although it was only opened. Stopping.'
+    exit 1
+}
 
 # ---- 1. 설치 (WebView2 런타임을 내려받아 설치하는 길도 같이 지나가 본다) ----
 Write-Host ''
@@ -128,7 +177,34 @@ Check ($code -eq 0) "installer finished with exit code 0 (got $code)"
 Check ((Read-Text $setupAgain) -match 'WebView2: runtime found') 'WebView2 runtime was found, nothing downloaded'
 Check (Test-Path -LiteralPath $installed) 'the app is still installed'
 
-# ---- 4. 제거 ----
+# ---- 4. 앱이 켜져 있으면 제거가 멈추는지 ----
+# 앱이 만들어 두는 표시(mutex)와 설치 스크립트의 AppMutex가 맞는지 보는 것이다.
+# 앱은 시험 모드로 띄운다. 아무도 듣지 않는 주소를 열게 해서 K-MOOC에 접속하지 않는다.
+Write-Host ''
+Write-Host '== uninstall while the app is running =='
+if ((Test-Path -LiteralPath $installed) -and (Test-Path -LiteralPath $uninstaller)) {
+    $env:KMOOC_AUTONEXT_TEST_HOST = '127.0.0.1:9'
+    $env:KMOOC_AUTONEXT_START     = 'http://127.0.0.1:9/'
+    $env:KMOOC_AUTONEXT_LOG       = Join-Path $Out 'running-app.log'
+    $running = Start-Process -FilePath $installed -PassThru
+    Start-Sleep -Seconds 5
+    $blocked = Start-Process -FilePath $uninstaller -PassThru -ArgumentList @(
+        '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', ('/LOG="{0}"' -f $blockedLog))
+    $null = $blocked.Handle
+    $ended = $blocked.WaitForExit(60000)
+    Start-Sleep -Seconds 5
+    Check $ended 'uninstaller gave up by itself'
+    Check (-not $running.HasExited) 'the app kept running'
+    Check ((Test-Path -LiteralPath $installed) -and (Test-Path -LiteralPath $registryKey)) 'nothing was removed while the app was running'
+    if (-not $ended) { Stop-Process -Id $blocked.Id -Force -ErrorAction SilentlyContinue }
+    Get-Process | Where-Object { $_.ProcessName -like '_iu*' } | Stop-Process -Force -ErrorAction SilentlyContinue
+    if (-not $running.HasExited) { Stop-Process -Id $running.Id -Force -ErrorAction SilentlyContinue }
+    Start-Sleep -Seconds 3
+} else {
+    Check $false 'nothing was removed while the app was running'
+}
+
+# ---- 5. 제거 ----
 Write-Host ''
 Write-Host '== uninstall =='
 # 조용히 제거할 때 로그인 정보와 설정이 남는지 보려고 표시 파일을 둔다.

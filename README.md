@@ -3,8 +3,8 @@
 K-MOOC(`lms.kmooc.kr`) 강의 영상이 끝나면 다음 영상으로 자동으로 넘어가 재생해 주는 도구입니다. 같은 일을 하는 세 가지 형태가 들어 있습니다.
 
 - **크롬 확장 프로그램** (`chrome-extension/`): 크롬에서 K-MOOC를 볼 때 씁니다. macOS와 Windows에는 더블클릭으로 전용 크롬 창을 여는 실행 스크립트도 들어 있습니다.
-- **Mac 전용 앱** (`mac-app/`): K-MOOC만 여는 작은 앱입니다. 브라우저 설정을 건드리지 않습니다.
-- **Windows 전용 앱** (`windows-app/`): Mac 전용 앱과 같은 방식의 Windows용 프로그램입니다.
+- **Mac 전용 앱** (`mac-app/`): K-MOOC만 여는 작은 앱입니다. 브라우저 설정을 건드리지 않습니다. 디스크 이미지(dmg)로 받아 설치합니다.
+- **Windows 전용 앱** (`windows-app/`): Mac 전용 앱과 같은 방식의 Windows용 프로그램입니다. 설치 프로그램(Setup.exe)으로 설치합니다.
 
 *Auto-advance for K-MOOC (lms.kmooc.kr) lectures: when a video finishes, it moves on to the next one and starts playing. Ships as a Chrome extension, a macOS app and a Windows app. Unofficial; not affiliated with K-MOOC.*
 
@@ -29,15 +29,17 @@ K-MOOC(`lms.kmooc.kr`) 강의 영상이 끝나면 다음 영상으로 자동으�
 
 전용 앱은 [릴리스 페이지](https://github.com/jongsu-king/kmooc-autonext/releases/latest)에서 받을 수 있습니다.
 
-| 파일 | 대상 |
-|---|---|
-| `KMOOC-AutoNext-Windows.zip` | Windows 10, 11 |
-| `KMOOC-AutoNext-macOS.zip` | macOS 13.3 이상 (Apple Silicon, Intel 겸용) |
+| 파일 | 대상 | 종류 |
+|---|---|---|
+| `KMOOC-AutoNext-Setup.exe` | Windows 10, 11 | 설치 프로그램 |
+| `KMOOC-AutoNext-macOS.dmg` | macOS 13.3 이상 (Apple Silicon, Intel 겸용) | 설치용 디스크 이미지 |
+| `KMOOC-AutoNext-Windows.zip` | Windows 10, 11 | 설치하지 않고 쓰는 묶음 |
 
-- **Windows**: 압축을 풀고 `KMOOC-AutoNext` 폴더 안의 `KMOOCAutoNext.exe`를 실행합니다. 처음 실행할 때 "Windows의 PC 보호" 화면이 뜨면 **추가 정보 → 실행**을 누릅니다.
-- **macOS**: 압축을 풀고 `K-MOOC 자동재생.app`을 응용 프로그램 폴더로 옮깁니다. 처음 열 때 경고가 뜨면 **시스템 설정 → 개인정보 보호 및 보안**에서 **그래도 열기**를 누릅니다.
+- **Windows**: `KMOOC-AutoNext-Setup.exe`를 실행하고 안내대로 **다음**을 누르면 설치됩니다. 시작 메뉴와 바탕 화면에 **K-MOOC 자동재생** 아이콘이 생깁니다. 관리자 권한은 묻지 않습니다. 실행할 때 "Windows의 PC 보호" 화면이 뜨면 **추가 정보 → 실행**을 누릅니다. 브라우저가 내려받을 때 "일반적으로 다운로드되지 않는 파일"이라며 한 번 더 물을 수도 있습니다.
+- **macOS**: `KMOOC-AutoNext-macOS.dmg`를 열고, 나타난 창에서 `K-MOOC 자동재생` 앱을 옆의 **Applications**(응용 프로그램) 폴더 바로 가기로 끌어다 놓습니다. 처음 열 때 경고가 뜨면 **시스템 설정 → 개인정보 보호 및 보안**에서 **그래도 열기**를 누릅니다.
+- **설치하고 싶지 않다면(Windows)**: `KMOOC-AutoNext-Windows.zip`의 압축을 풀고 `KMOOC-AutoNext` 폴더 안의 `KMOOCAutoNext.exe`를 실행합니다.
 
-두 경고 모두 Microsoft나 Apple에 돈을 내고 서명하지 않은 프로그램이라 뜨는 것입니다. 릴리스의 파일은 이 저장소의 소스를 GitHub Actions에서 그대로 빌드한 것이고, 꺼려지면 아래 설명대로 직접 빌드해서 쓸 수 있습니다. 크롬 확장 프로그램은 저장소를 내려받아 설치합니다([크롬 확장 프로그램](#크롬-확장-프로그램) 참고).
+경고는 모두 Microsoft나 Apple에 돈을 내고 서명하지 않은 프로그램이라 뜨는 것입니다. 릴리스의 파일은 이 저장소의 소스를 GitHub Actions에서 그대로 빌드한 것이고, 꺼려지면 아래 설명대로 직접 빌드해서 쓸 수 있습니다. 크롬 확장 프로그램은 저장소를 내려받아 설치합니다([크롬 확장 프로그램](#크롬-확장-프로그램) 참고).
 
 ## 왜 필요한가
 
@@ -66,8 +68,8 @@ K-MOOC 강의는 한 주 분량이 짧은 영상 여러 편으로 나뉘어 있�
 | | 크롬 확장 프로그램 | Mac 전용 앱 | Windows 전용 앱 |
 |---|---|---|---|
 | 쓸 수 있는 곳 | 크롬이 있는 Windows, macOS, Linux | macOS 13.3 이상 | Windows 10, 11 |
-| 설치 | 크롬 설정 화면에서 폴더를 불러오기. macOS와 Windows에서는 전용 크롬 창 실행 아이콘도 가능 | 내려받아 응용 프로그램 폴더에 넣기(직접 빌드도 가능) | 내려받아 압축을 풀고 실행(직접 빌드도 가능) |
-| 필요한 것 | Google Chrome | 없음(직접 빌드할 때만 Xcode Command Line Tools) | 없음(WebView2 런타임과 .NET Framework 4.8은 Windows에 들어 있음) |
+| 설치 | 크롬 설정 화면에서 폴더를 불러오기. macOS와 Windows에서는 전용 크롬 창 실행 아이콘도 가능 | dmg를 열어 응용 프로그램 폴더에 끌어다 놓기(직접 빌드도 가능) | 설치 프로그램 실행(설치하지 않고 쓰는 묶음, 직접 빌드도 가능) |
+| 필요한 것 | Google Chrome | 없음(직접 빌드할 때만 Xcode Command Line Tools) | 없음(WebView2 런타임과 .NET Framework 4.8은 Windows에 들어 있음. 런타임이 없으면 설치 프로그램이 받아서 설치) |
 | 로그인 | 크롬에 저장된 로그인 그대로 | 앱 안에서 따로 로그인(앱에 저장됨) | 앱 안에서 따로 로그인(앱에 저장됨) |
 | "이어 보기" 확인 창 | 건드리지 않음(직접 눌러야 함) | 자동으로 넘어온 영상에서는 10초 뒤 대신 "확인" | 자동으로 넘어온 영상에서는 10초 뒤 대신 "확인" |
 | 전체 화면으로 보던 중 넘어갈 때 | 전체 화면이 풀림 | 창 전체 화면으로 이어 감 | 전체 화면이 풀림 |
@@ -175,7 +177,11 @@ zsh chrome-mac-launcher/install.sh
 - macOS 13.3 이상
 - 직접 빌드할 때만: Xcode Command Line Tools. 없으면 터미널에서 `xcode-select --install`로 설치합니다.
 
-### 빌드와 설치
+### 설치
+
+**내려받아 설치**: [내려받기](#내려받기)의 `KMOOC-AutoNext-macOS.dmg`를 엽니다. 창에 `K-MOOC 자동재생` 앱과 **Applications**(응용 프로그램) 폴더 바로 가기가 보입니다. 앱을 그 바로 가기로 끌어다 놓으면 설치가 끝납니다. 그 뒤 Finder 옆 막대에서 디스크 이미지를 꺼내고(⏏), 내려받은 dmg 파일은 지워도 됩니다.
+
+**직접 빌드**:
 
 ```bash
 cd mac-app
@@ -185,7 +191,9 @@ cd mac-app
 ./build.sh
 ```
 
-`mac-app/build/K-MOOC 자동재생.app`이 만들어집니다. 이 앱을 응용 프로그램 폴더로 옮기면 설치가 끝납니다. 빌드는 지금 쓰는 Mac의 종류(Apple Silicon 또는 Intel)에 맞춰지고, `ARCHS="arm64 x86_64" ./build.sh`로 실행하면 두 종류 모두에서 도는 앱이 됩니다. 서명은 임시 서명(ad-hoc)입니다. 직접 빌드한 앱은 인터넷에서 받은 파일이 아니라서 보안 경고 없이 열립니다. 빌드하지 않고 쓰려면 [내려받기](#내려받기)의 파일을 받습니다.
+`mac-app/build/K-MOOC 자동재생.app`이 만들어집니다. 이 앱을 응용 프로그램 폴더로 옮기면 설치가 끝납니다. 빌드는 지금 쓰는 Mac의 종류(Apple Silicon 또는 Intel)에 맞춰지고, `ARCHS="arm64 x86_64" ./build.sh`로 실행하면 두 종류 모두에서 도는 앱이 됩니다. 서명은 임시 서명(ad-hoc)입니다. 직접 빌드한 앱은 인터넷에서 받은 파일이 아니라서 보안 경고 없이 열립니다.
+
+빌드한 앱을 dmg로 묶으려면 `./make-dmg.sh`를 실행합니다. `mac-app/build/KMOOC-AutoNext-macOS.dmg`가 만들어지고, `test/check_dmg.sh`가 그 파일을 열어서 앱과 서명을 확인합니다.
 
 ### 사용법
 
@@ -238,14 +246,26 @@ cd mac-app
 ### 필요한 것
 
 - Windows 10 또는 11
-- WebView2 런타임. Windows 11과 요즘의 Windows 10에는 들어 있습니다. 없으면 앱이 알려 주고, Microsoft의 WebView2 내려받기 페이지에서 "Evergreen Bootstrapper"를 받아 설치하면 됩니다.
+- WebView2 런타임. Windows 11과 요즘의 Windows 10에는 들어 있습니다. 없으면 설치 프로그램이 물어본 뒤 Microsoft에서 받아 설치합니다. 설치하지 않고 쓰는 묶음으로 쓸 때는 앱이 알려 주고, Microsoft의 WebView2 내려받기 페이지에서 "Evergreen Bootstrapper"를 받아 설치하면 됩니다.
 - .NET Framework 4.8. Windows 10(2019년 5월 업데이트 이후)과 11에 들어 있습니다.
 
 ### 설치
 
-**내려받아 쓰기**: [내려받기](#내려받기)의 `KMOOC-AutoNext-Windows.zip`을 받아 압축을 풀고 `KMOOCAutoNext.exe`를 실행합니다. 설치 과정은 없습니다. 같은 폴더의 다른 파일(`Microsoft.Web.WebView2.*.dll`, `runtimes` 폴더)도 함께 있어야 합니다.
+**설치 프로그램으로 설치**: [내려받기](#내려받기)의 `KMOOC-AutoNext-Setup.exe`를 실행합니다. 설치 프로그램이 하는 일은 다음과 같습니다.
 
-**직접 빌드**: [.NET SDK](https://dotnet.microsoft.com/download)를 설치한 뒤 `windows-app\build.cmd`를 실행합니다. `windows-app\build\KMOOCAutoNext.exe`가 만들어집니다.
+- 프로그램 파일을 `%LOCALAPPDATA%\Programs\KMOOC AutoNext`에 넣습니다. 지금 로그인한 사용자에게만 설치하고, 관리자 권한을 쓰지 않습니다.
+- 시작 메뉴에 **K-MOOC 자동재생** 아이콘을 만듭니다. 바탕 화면 아이콘은 설치 화면에서 끌 수 있습니다.
+- Windows의 **설정 → 앱 → 설치된 앱** 목록에 올립니다. 지울 때 여기서 제거합니다.
+- WebView2 런타임이 없으면, 물어본 뒤 Microsoft가 배포하는 설치 파일(Evergreen Bootstrapper)을 받아 설치합니다. 이미 있으면 아무것도 내려받지 않습니다.
+- 새 버전의 설치 프로그램을 실행하면 앞 버전 위에 덮어 설치합니다. 로그인 정보와 설정은 그대로 남습니다. 앱이 켜져 있으면 먼저 끄라고 알려 줍니다.
+
+**설치하지 않고 쓰기**: `KMOOC-AutoNext-Windows.zip`을 받아 압축을 풀고 `KMOOCAutoNext.exe`를 실행합니다. 같은 폴더의 다른 파일(`Microsoft.Web.WebView2.*.dll`, `runtimes` 폴더)도 함께 있어야 합니다. 설치 프로그램을 실행할 수 없는 PC에서 씁니다.
+
+**직접 빌드**: [.NET SDK](https://dotnet.microsoft.com/download)를 설치한 뒤 `windows-app\build.cmd`를 실행합니다. `windows-app\build\KMOOCAutoNext.exe`가 만들어집니다. 설치 프로그램까지 만들려면 [Inno Setup 6](https://jrsoftware.org/isdl.php)을 설치하고 다음을 실행합니다. `windows-app\dist\KMOOC-AutoNext-Setup.exe`가 만들어집니다.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows-app\installer\build.ps1
+```
 
 ### 사용법
 
@@ -271,7 +291,10 @@ Mac 전용 앱의 "큰 화면 이어 가기"는 Windows 전용 앱에 없습니�
 
 ### 지우기
 
-압축을 푼 폴더를 지웁니다. 로그인 정보와 설정까지 지우려면 `%LOCALAPPDATA%\KMOOC-AutoNext\app` 폴더도 지웁니다.
+- **설치 프로그램으로 설치했다면**: Windows의 **설정 → 앱 → 설치된 앱**에서 **K-MOOC 자동재생**을 찾아 **제거**를 누릅니다. 제거하면서 "로그인 정보와 설정도 지울까요?"를 묻습니다. **아니요**를 누르면 남겨 두어, 다시 설치했을 때 로그인이 유지됩니다.
+- **설치하지 않고 썼다면**: 압축을 푼 폴더를 지웁니다.
+
+로그인 정보와 설정은 `%LOCALAPPDATA%\KMOOC-AutoNext\app` 폴더에 있습니다. 직접 지우려면 이 폴더를 지웁니다.
 
 ---
 
@@ -310,6 +333,7 @@ K-MOOC 강의실은 Moodle 기반 LMS이고 영상 플레이어는 video.js입�
 - 저장하는 것은 켬/끔 설정과 "방금 자동으로 넘어왔다"는 표시뿐이고, 브라우저 안에만 있습니다.
 - **진단 복사**는 주소의 경로와 번호, 플레이어 상태, 다음 영상 설정 값, 목록 링크의 주소(최대 15개), 브라우저 종류를 클립보드에 넣습니다. 강의 제목, 이름, 쿠키는 넣지 않습니다. 붙여 넣기 전에는 어디로도 가지 않습니다.
 - Mac·Windows 전용 앱의 로그인 정보는 그 앱의 저장소에만 있습니다. 기록 파일에는 주소의 경로와 숫자 번호만 남습니다.
+- Windows 설치 프로그램은 관리자 권한을 쓰지 않고 시스템 폴더나 다른 사용자의 설정을 건드리지 않습니다. 인터넷에 접속하는 경우는 하나뿐입니다. WebView2 런타임이 없을 때, 물어본 뒤 Microsoft의 서버에서 그 설치 파일을 받습니다.
 - 전용 크롬 창(방법 2, 3)은 크롬을 디버깅 통로와 함께 띄웁니다. 그 통로는 실행 스크립트와 그 크롬만 쓰는 파이프이고 네트워크 포트를 열지 않습니다.
 
 ## 확인한 환경
@@ -319,7 +343,9 @@ K-MOOC 강의실은 Moodle 기반 LMS이고 영상 플레이어는 video.js입�
 - 확인한 강좌는 하나입니다. 강좌마다 플레이어 설정이 다를 수 있습니다.
 - **Windows용 전용 크롬 창(방법 3)**: 2026-12-01, GitHub Actions의 Windows Server 2025, Chrome 158. 설치, 바탕 화면 바로 가기 만들기, 크롬에 확장 프로그램 넣기, 전용 창을 한 번 더 실행했을 때, 크롬을 끄면 스크립트가 끝나는 것을 확인했습니다. 실제 K-MOOC 강의에서는 확인하지 못했습니다(들어가는 확장 프로그램은 macOS에서 확인한 것과 같은 파일입니다).
 - **Windows 전용 앱**: 2026-12-01, 같은 환경(WebView2 런타임 157). 흉내 서버로 영상 다섯 편이 연속으로 넘어가는 것을 확인했습니다: "다음 영상보기" 버튼, 이어 보기 확인 창 자동 확인, 페이지 안의 다음 영상 주소, 강좌 목록에서 찾기(퀴즈 건너뜀), 마지막 영상에서 멈춤. 실제 K-MOOC 강의와 사람이 쓰는 Windows 10/11 PC에서는 아직 확인하지 못했습니다.
-- 위 Windows 시험과 Mac 앱 빌드는 저장소에 올릴 때마다 GitHub Actions가 다시 돌립니다(`.github/workflows/build.yml`).
+- **Windows 설치 프로그램**: 2026-12-02, GitHub Actions의 Windows Server 2025, Inno Setup 6.7.1로 만든 것. 조용히 설치(`/VERYSILENT`)해서 다음을 확인했습니다: 프로그램 파일, 시작 메뉴·바탕 화면 아이콘, 설치된 앱 목록의 이름과 버전, WebView2 런타임 설치 파일을 Microsoft에서 받아 실행하는 길(시험용 스위치로 일부러 지나가게 함), 설치된 앱으로 영상 다섯 편 연속 재생, 덮어 설치, 앱이 켜져 있으면 제거가 멈추는 것, 제거한 뒤 파일·아이콘·목록이 사라지고 로그인 정보 폴더는 남는 것. 확인하지 못한 것: 설치 화면을 사람이 눌러 가며 끝까지 설치하는 것(화면이 한국어로 뜨는 것까지만 봄), WebView2 런타임이 정말로 없는 PC, 제거할 때 "로그인 정보도 지울까요?"에 **예**를 누른 경우, 사람이 쓰는 Windows 10/11 PC.
+- **Mac 설치용 디스크 이미지**: 2026-12-02, macOS 27(Apple Silicon)과 GitHub Actions의 macOS 26. 이미지를 열어 앱과 응용 프로그램 폴더 바로 가기가 들어 있는지, 꺼내 복사한 앱의 서명이 멀쩡하고 내용이 빌드한 것과 같은지 확인했습니다. Finder 창에서 직접 끌어다 놓아 보지는 않았습니다.
+- 위 Windows 시험과 Mac 앱 빌드·디스크 이미지 확인은 저장소에 올릴 때마다 GitHub Actions가 다시 돌립니다(`.github/workflows/build.yml`).
 - 직접 시험하지 않은 것: 방법 1의 설치 절차, Linux, Intel Mac에서의 실행(빌드만 확인), 사용자 스크립트(방법 4), 유튜브 영상을 쓰는 강의.
 
 ### Mac 앱 시험 돌려 보기
@@ -344,7 +370,13 @@ powershell -ExecutionPolicy Bypass -File chrome-windows-launcher\test\run_test.p
 powershell -ExecutionPolicy Bypass -File windows-app\test\run_test.ps1
 ```
 
+```powershell
+powershell -ExecutionPolicy Bypass -File windows-app\installer\test\run_test.ps1
+```
+
 첫 번째는 전용 크롬 창 스크립트를 창 없는 크롬으로 시험합니다(바탕 화면에 바로 가기가 만들어집니다). 두 번째는 Windows 전용 앱을 흉내 서버로 시험합니다. 먼저 `windows-app\build.cmd`로 빌드해 두어야 하고 `python`이 필요합니다. 흉내 서버는 Mac 앱의 것(`mac-app/test/mock_server.py`)을 같이 씁니다.
+
+세 번째는 설치 프로그램을 시험합니다. 프로그램을 **실제로 설치했다가 지우므로** 이미 설치해서 쓰고 있는 PC에서는 돌지 않고 멈춥니다. 설치 화면을 띄워 결과 폴더에 그림으로 찍어 두고(설치는 누르지 않음), 조용히 설치한 뒤 파일, 시작 메뉴·바탕 화면 아이콘, 설치된 앱 목록을 확인하고, 설치된 앱으로 두 번째 시험을 다시 돌리고, 덮어 설치, 앱이 켜진 채 제거(멈춰야 함), 제거까지 해 봅니다. 먼저 `windows-app\installer\build.ps1`로 설치 파일을 만들어 두어야 합니다.
 
 ## 문제 해결
 
@@ -364,7 +396,10 @@ powershell -ExecutionPolicy Bypass -File windows-app\test\run_test.ps1
 구글 로그인이 실패 화면으로 넘어간 사례가 한 번 있었고 원인은 확인하지 못했습니다. 다른 로그인 방법을 써 보세요.
 
 **Windows 전용 앱이 "WebView2 런타임을 찾지 못했습니다"라고 합니다.**
-Microsoft의 WebView2 내려받기 페이지에서 "Evergreen Bootstrapper"를 받아 설치한 뒤 다시 실행합니다.
+설치 프로그램(`KMOOC-AutoNext-Setup.exe`)을 다시 실행하면 런타임을 받아 설치합니다. 직접 하려면 Microsoft의 WebView2 내려받기 페이지에서 "Evergreen Bootstrapper"를 받아 설치한 뒤 다시 실행합니다.
+
+**Windows에서 설치나 제거가 앱이 실행 중이라며 멈춥니다.**
+앱 창을 모두 닫고 **확인**을 누릅니다. 설치와 제거는 앱이 꺼져 있어야 진행됩니다.
 
 **Windows 전용 앱에서 영상이 넘어가지 않습니다.**
 위쪽 막대의 **기록 파일**을 눌러 봅니다. 영상 창을 열었을 때 "뷰어 준비"가 적히고, 영상이 끝났을 때 "영상 끝"이 적혀야 합니다. 어디까지 적혔는지를 이슈에 알려 주세요.
@@ -392,8 +427,10 @@ mac-app/                   Mac 전용 앱 "K-MOOC 자동재생"
   Resources/Info.plist     앱 정보
   Resources/AppIcon.icns   앱 아이콘
   build.sh                 빌드 스크립트 → build/K-MOOC 자동재생.app
+  make-dmg.sh              설치용 디스크 이미지 만들기 → build/KMOOC-AutoNext-macOS.dmg
   test/mock_server.py      K-MOOC 영상 창을 흉내 내는 시험용 서버
   test/run_test.sh         흉내 서버로 연속 재생 시험
+  test/check_dmg.sh        디스크 이미지를 열어 앱과 서명 확인
 windows-app/               Windows 전용 앱 "K-MOOC 자동재생"
   Program.cs               앱 본체(WinForms + WebView2)
   KMOOCAutoNext.csproj     프로젝트 파일(.NET Framework 4.8)
@@ -401,6 +438,9 @@ windows-app/               Windows 전용 앱 "K-MOOC 자동재생"
   build.cmd                빌드 스크립트 → build\KMOOCAutoNext.exe
   test/run_test.ps1        흉내 서버로 연속 재생 시험
   test/silent.m4a          시험용 무음 음원
+  installer/KMOOCAutoNext.iss   설치 프로그램 스크립트(Inno Setup)
+  installer/build.ps1      설치 프로그램 만들기 → dist\KMOOC-AutoNext-Setup.exe
+  installer/test/run_test.ps1   설치, 설치된 앱 실행, 덮어 설치, 제거 시험
 .github/workflows/build.yml  올릴 때마다 Windows·macOS에서 빌드하고 시험, 태그를 올리면 릴리스
 ```
 
@@ -409,6 +449,8 @@ windows-app/               Windows 전용 앱 "K-MOOC 자동재생"
 - **2026-12-01**: 크롬 확장 프로그램 0.1.1, macOS용 전용 크롬 창 실행 스크립트, Mac 전용 앱 1.0.0 공개.
 - **2026-12-01**: Windows용 전용 크롬 창 실행 스크립트 추가.
 - **2026-12-01 (v1.0.0)**: Windows 전용 앱 1.0.0 추가. 크롬 확장 프로그램 0.2.0(전용 앱과 주고받는 부분 추가, 확장 프로그램으로서의 동작은 그대로). 전용 크롬 창을 두 번 실행해도 기록 파일의 앞 기록이 남게 함. Mac 앱을 Apple Silicon·Intel 겸용으로 빌드. 실제 Windows에서의 자동 시험과 릴리스 추가.
+
+- **2026-12-02 (v1.1.0)**: Windows 설치 프로그램(`KMOOC-AutoNext-Setup.exe`) 추가. Mac 앱을 zip 대신 설치용 디스크 이미지(`KMOOC-AutoNext-macOS.dmg`)로 배포. Windows 앱에 설치·제거 프로그램이 실행 중인 앱을 알아보는 표시 추가. 자동 시험에 설치·제거와 디스크 이미지 확인 추가. 앱의 동작은 1.0.0과 같습니다.
 
 ## 라이선스
 

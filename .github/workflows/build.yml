@@ -84,7 +84,7 @@ jobs:
         shell: powershell
         run: .\windows-app\installer\build.ps1 -OutDir dist
 
-      - name: 설치 프로그램 시험 (설치, 설치된 앱 실행, 덮어 설치, 제거)
+      - name: 설치 프로그램 시험 (설치, 설치된 앱 실행, 덮어 설치, 켜진 채 제거, 제거)
         shell: powershell
         run: .\windows-app\installer\test\run_test.ps1 -SetupFile dist\KMOOC-AutoNext-Setup.exe -Out (Join-Path $env:RUNNER_TEMP 'installer-test')
 
