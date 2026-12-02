@@ -720,9 +720,13 @@ namespace KmoocAutoNext
 
     static class Program
     {
+        // 설치·제거 프로그램이 "앱이 켜져 있다"를 알아보는 표시다(installer/KMOOCAutoNext.iss의 AppMutex).
+        static System.Threading.Mutex runningMark;
+
         [STAThread]
         static void Main()
         {
+            try { runningMark = new System.Threading.Mutex(false, "KMOOCAutoNext.Running"); } catch (Exception) { }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             App.Init();
@@ -730,6 +734,7 @@ namespace KmoocAutoNext
             App.Log("앱 시작");
             Application.Run(new BrowserForm(true, null));
             App.Log("앱 종료");
+            GC.KeepAlive(runningMark);
         }
     }
 }

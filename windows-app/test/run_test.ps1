@@ -1,11 +1,12 @@
 ﻿# 흉내 서버로 Windows 앱의 연속 재생을 시험한다. 실제 K-MOOC에는 접속하지 않는다.
 #
-# 사용: powershell -ExecutionPolicy Bypass -File windows-app\test\run_test.ps1 [-Out 결과폴더]
-# 먼저 build.cmd로 빌드해 둔다. python이 있어야 한다.
+# 사용: powershell -ExecutionPolicy Bypass -File windows-app\test\run_test.ps1 [-Out 결과폴더] [-AppExe 시험할 exe]
+# 먼저 build.cmd로 빌드해 둔다. python이 있어야 한다. -AppExe를 주면 빌드 폴더 대신 그 파일을 시험한다(설치된 앱 시험용).
 # 흉내 서버는 Mac 앱의 것(mac-app\test\mock_server.py)을 같이 쓴다. 영상 다섯 편을 잇는다:
 #   101 버튼 → 102 이어 보기 확인 창 + 버튼 → 103 페이지 안 주소 → 104 강좌 목록 → 105 마지막
 param(
-    [string]$Out = (Join-Path $env:TEMP 'kmooc-autonext-test')
+    [string]$Out = (Join-Path $env:TEMP 'kmooc-autonext-test'),
+    [string]$AppExe = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,6 +15,7 @@ $here   = $PSScriptRoot
 $appDir = Split-Path -Parent $here
 $root   = Split-Path -Parent $appDir
 $exe    = Join-Path $appDir 'build\KMOOCAutoNext.exe'
+if ($AppExe) { $exe = $AppExe }
 $script:failed = $false
 
 function Check([bool]$ok, [string]$what) {

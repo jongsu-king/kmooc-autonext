@@ -64,26 +64,55 @@ jobs:
         shell: powershell
         run: .\windows-app\test\run_test.ps1 -Out (Join-Path $env:RUNNER_TEMP 'app-test')
 
+      - name: Inno Setup 확인 (없으면 설치)
+        shell: powershell
+        run: |
+          function Find-Iscc {
+            Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          }
+          $iscc = Find-Iscc
+          if (-not $iscc) {
+            'Inno Setup not found. Installing it with Chocolatey.'
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $iscc = Find-Iscc
+          }
+          if (-not $iscc) { 'Inno Setup is still missing.'; exit 1 }
+          "Inno Setup $($iscc.VersionInfo.ProductVersion) at $($iscc.DirectoryName)"
+
+      - name: 설치 프로그램 만들기
+        shell: powershell
+        run: .\windows-app\installer\build.ps1 -OutDir dist
+
+      - name: 설치 프로그램 시험 (설치, 설치된 앱 실행, 덮어 설치, 제거)
+        shell: powershell
+        run: .\windows-app\installer\test\run_test.ps1 -SetupFile dist\KMOOC-AutoNext-Setup.exe -Out (Join-Path $env:RUNNER_TEMP 'installer-test')
+
       - name: 시험 기록 보관
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: windows-test-logs
-          path: ${{ runner.temp }}/app-test
+          path: |
+            ${{ runner.temp }}/app-test
+            ${{ runner.temp }}/installer-test
           if-no-files-found: ignore
 
-      - name: 묶기
+      - name: 설치하지 않고 쓰는 묶음(zip) 만들기
         shell: powershell
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item windows-app\build dist\KMOOC-AutoNext -Recurse
           Get-ChildItem dist\KMOOC-AutoNext -Recurse -File | ForEach-Object { $_.FullName.Substring((Resolve-Path dist).Path.Length + 1) }
           Compress-Archive -Path dist\KMOOC-AutoNext -DestinationPath dist\KMOOC-AutoNext-Windows.zip
+          Get-ChildItem dist -File | ForEach-Object { '{0}  {1:N0} bytes' -f $_.Name, $_.Length }
 
       - uses: actions/upload-artifact@v7
         with:
           name: windows-app
-          path: dist/KMOOC-AutoNext-Windows.zip
+          path: |
+            dist/KMOOC-AutoNext-Setup.exe
+            dist/KMOOC-AutoNext-Windows.zip
 
   macos:
     name: macOS
@@ -102,15 +131,16 @@ jobs:
       - name: 전용 크롬 창 스크립트 문법 확인
         run: zsh -n chrome-mac-launcher/launch.zsh && zsh -n chrome-mac-launcher/install.sh
 
-      - name: 묶기
-        run: |
-          mkdir -p dist
-          ditto -c -k --keepParent "mac-app/build/K-MOOC 자동재생.app" dist/KMOOC-AutoNext-macOS.zip
+      - name: 설치용 디스크 이미지(dmg) 만들기
+        run: ./mac-app/make-dmg.sh dist/KMOOC-AutoNext-macOS.dmg
+
+      - name: 디스크 이미지 확인 (열어서 앱을 꺼내 본다)
+        run: ./mac-app/test/check_dmg.sh dist/KMOOC-AutoNext-macOS.dmg
 
       - uses: actions/upload-artifact@v7
         with:
           name: macos-app
-          path: dist/KMOOC-AutoNext-macOS.zip
+          path: dist/KMOOC-AutoNext-macOS.dmg
 
   release:
     name: 릴리스
@@ -133,4 +163,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -la dist
-          gh release create "$GITHUB_REF_NAME" dist/*.zip --title "$GITHUB_REF_NAME" --notes-file .github/release-notes.md
+          gh release create "$GITHUB_REF_NAME" \
+            dist/KMOOC-AutoNext-Setup.exe dist/KMOOC-AutoNext-macOS.dmg dist/KMOOC-AutoNext-Windows.zip \
+            --title "$GITHUB_REF_NAME" --notes-file .github/release-notes.md
