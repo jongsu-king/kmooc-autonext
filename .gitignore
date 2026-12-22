@@ -6,3 +6,7 @@ dist/
 bin/
 obj/
 .DS_Store
+node_modules/
+__pycache__/
+.gradle/
+local.properties

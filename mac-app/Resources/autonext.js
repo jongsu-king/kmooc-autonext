@@ -8,6 +8,12 @@
  *   - 영상이 끝나면 플레이어(.video-js) 안에 #next-video-btn 이 붙는다.
  *     이 강좌는 자동 카운트다운이 꺼져 있어(nextplaydelay = 0) 사람이 눌러야 넘어간다.
  *   - 다음 영상 주소는 페이지 안 스크립트의 progress(...) 호출에도 들어 있다.
+ *
+ * Mac, iPhone/iPad, 안드로이드, Linux 전용 앱이 이 파일 하나를 같이 쓴다(Windows 앱은 content.js).
+ * 앱마다 다른 점은 앞에 붙는 __KMOOC_AUTONEXT_CONFIG__ 로 받는다:
+ *   hosts, countdown, enabled  공통
+ *   touch: true                Esc 키가 없는 기기. 큰 화면을 끄는 버튼을 화면에 띄운다.
+ *   inline: true               iPhone에서 영상이 시스템 전체 화면으로 넘어가지 않고 페이지 안에서 재생되게 한다.
  */
 (function () {
   'use strict';
@@ -45,11 +51,17 @@
   var lastShownSec = -1;
 
   // ---- 앱과 주고받기 ----
+  // Mac, iOS 앱: WebKit의 메시지 통로(답이 돌아온다).
+  // 안드로이드, Linux 앱: window.kmoocAutoNextHost.post(JSON 글). 답은 없고, 켬/끔은 설정으로 미리 받는다.
   var handler = null;
   try { handler = window.webkit.messageHandlers.autonext; } catch (e) { handler = null; }
+  var host = window.kmoocAutoNextHost || null;
 
   function native(msg) {
-    if (!handler) { return Promise.resolve(null); }
+    if (!handler) {
+      try { if (host) { host.post(JSON.stringify(msg)); } } catch (e) { /* 무시 */ }
+      return Promise.resolve(null);
+    }
     try {
       return Promise.resolve(handler.postMessage(msg)).catch(function () { return null; });
     } catch (e) {
@@ -113,6 +125,12 @@
     return document.fullscreenElement || document.webkitFullscreenElement || null;
   }
 
+  // iPhone의 시스템 영상 전체 화면은 fullscreenElement에 나타나지 않는다.
+  function systemVideoFullscreen() {
+    var v = root && root.querySelector('video');
+    return !!(v && v.webkitDisplayingFullscreen);
+  }
+
   // ---- 알림 ----
   var ui = null, toastMsg = null, toastBtn = null, toastTimer = null;
 
@@ -124,7 +142,8 @@
         'position:fixed', 'top:64px', 'left:50%', 'transform:translateX(-50%)',
         'z-index:2147483647', 'display:none', 'align-items:center', 'gap:12px',
         'padding:10px 16px', 'border-radius:8px', 'background:rgba(20,20,28,.92)',
-        'color:#fff', 'font-size:15px', 'line-height:1.4', 'white-space:nowrap',
+        'color:#fff', 'font-size:15px', 'line-height:1.4',
+        'box-sizing:border-box', 'width:max-content', 'max-width:calc(100vw - 24px)',
         'box-shadow:0 4px 16px rgba(0,0,0,.35)',
         'font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif'
       ].join(';');
@@ -133,7 +152,8 @@
       toastBtn.type = 'button';
       toastBtn.style.cssText = [
         'border:1px solid rgba(255,255,255,.6)', 'background:transparent', 'color:#fff',
-        'border-radius:6px', 'padding:4px 10px', 'font-size:14px', 'cursor:pointer'
+        'border-radius:6px', 'padding:4px 10px', 'font-size:14px', 'cursor:pointer',
+        'white-space:nowrap', 'flex:none'
       ].join(';');
       ui.appendChild(toastMsg);
       ui.appendChild(toastBtn);
@@ -174,6 +194,7 @@
   // 플레이어의 전체 화면은 페이지가 바뀌면 풀린다. 대신 창을 전체 화면으로 두고
   // 플레이어가 창을 꽉 채우게 해서, 다음 영상에서도 같은 크기로 이어 본다.
   var theaterStyle = null;
+  var theaterExit = null;
 
   function isTheater() {
     return document.documentElement.classList.contains('kmooc-an-theater');
@@ -183,15 +204,38 @@
     if (on && !theaterStyle) {
       theaterStyle = document.createElement('style');
       theaterStyle.textContent =
-        'html.kmooc-an-theater, html.kmooc-an-theater body { overflow: hidden !important; }' +
+        'html.kmooc-an-theater, html.kmooc-an-theater body { overflow: hidden !important; background: #000 !important; }' +
         'html.kmooc-an-theater .video-js {' +
         ' position: fixed !important; top: 0 !important; left: 0 !important;' +
-        ' width: 100vw !important; height: 100vh !important;' +
+        ' width: 100vw !important; height: 100vh !important; height: 100dvh !important;' +
         ' max-width: none !important; max-height: none !important;' +
         ' padding-top: 0 !important; margin: 0 !important; z-index: 2147483000 !important; }';
       (document.head || document.documentElement).appendChild(theaterStyle);
     }
     document.documentElement.classList.toggle('kmooc-an-theater', !!on);
+    if (CFG.touch) { showTheaterExit(on); }
+    if (!on) { native({ type: 'theaterOff' }); }
+  }
+
+  // 터치 기기에는 Esc 키가 없으므로 오른쪽 위에 끄는 버튼을 둔다.
+  function showTheaterExit(on) {
+    if (!on) {
+      if (theaterExit) { theaterExit.remove(); theaterExit = null; }
+      return;
+    }
+    if (theaterExit) { return; }
+    theaterExit = document.createElement('button');
+    theaterExit.type = 'button';
+    theaterExit.id = 'kmooc-autonext-theater-exit';
+    theaterExit.textContent = '작은 화면으로';
+    theaterExit.style.cssText = [
+      'position:fixed', 'z-index:2147483600',
+      'top:calc(12px + env(safe-area-inset-top, 0px))', 'right:calc(12px + env(safe-area-inset-right, 0px))',
+      'border:1px solid rgba(255,255,255,.5)', 'background:rgba(20,20,28,.55)', 'color:#fff',
+      'border-radius:6px', 'padding:8px 12px', 'font-size:13px'
+    ].join(';');
+    theaterExit.addEventListener('click', function () { setTheater(false); });
+    (document.body || document.documentElement).appendChild(theaterExit);
   }
 
   window.addEventListener('keydown', function (e) {
@@ -310,6 +354,7 @@
       // 플레이어가 스스로 카운트다운("다음 영상보기 (5)") 중이면 맡겨 둔다.
       if (/\(\s*\d+\s*\)/.test(t.button.textContent || '')) {
         markArrive();
+        native({ type: 'go' });
         state = 'done';
         log('플레이어가 스스로 넘어가는 중');
         return;
@@ -343,7 +388,8 @@
   function go() {
     hideToast();
     markArrive();
-    if (isTheater() || fullscreenEl()) { setFlag(THEATER_KEY); }
+    native({ type: 'go' });
+    if (isTheater() || fullscreenEl() || systemVideoFullscreen()) { setFlag(THEATER_KEY); }
     state = 'navigating';
     deadline = Date.now() + 3000;
     if (target.button && target.button.isConnected) {
@@ -386,6 +432,7 @@
 
   // ---- 한 걸음씩 진행 ----
   // 창이 가려져 있으면 페이지의 타이머가 늦어질 수 있어서, 앱도 1초마다 이 함수를 부른다.
+  // 돌려주는 값: 재생 중이면 2, 아니면 1(휴대전화 앱이 화면을 켜 둘지 정할 때 쓴다).
   function pump() {
     var now = Date.now();
     // 확인 창 때문에 한동안 멈춰 있었다면, 페이지가 먼저 움직일 틈을 준다.
@@ -427,7 +474,7 @@
     if (needPlay && root && now >= playAt) {
       if (enabled) { tryPlay(); } else { needPlay = false; }
     }
-    return 1;
+    return root && isPlaying(root) ? 2 : 1;
   }
 
   function watchPlayerClass(r) {
@@ -443,6 +490,10 @@
 
   function onPlayerFound() {
     watchPlayerClass(root);
+    if (CFG.inline) {
+      var iv = root.querySelector('video');
+      if (iv) { iv.setAttribute('playsinline', ''); iv.setAttribute('webkit-playsinline', ''); }
+    }
     log('뷰어 준비 id=' + currentId() + (arrived ? ' (자동으로 넘어옴)' : ''));
 
     if (theaterWanted && enabled) {
@@ -460,7 +511,7 @@
     }
 
     if (enabled) {
-      showToast(theaterWanted ? '자동 다음 영상: 켜짐 · 큰 화면은 Esc로 끕니다' : '자동 다음 영상: 켜짐', {
+      showToast(theaterWanted && !CFG.touch ? '자동 다음 영상: 켜짐 · 큰 화면은 Esc로 끕니다' : '자동 다음 영상: 켜짐', {
         button: '끄기',
         timeout: 4000,
         onClick: function () { native({ type: 'setEnabled', value: false }); }

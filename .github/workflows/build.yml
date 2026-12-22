@@ -1,4 +1,4 @@
-# 올릴 때마다 실제 Windows와 macOS에서 빌드하고 시험한다.
+# 올릴 때마다 Windows, macOS, Linux, 안드로이드 에뮬레이터, iOS 시뮬레이터, 브라우저에서 빌드하고 시험한다.
 # v로 시작하는 태그를 올리면 빌드한 프로그램을 릴리스에 붙인다.
 name: build
 
@@ -142,10 +142,251 @@ jobs:
           name: macos-app
           path: dist/KMOOC-AutoNext-macOS.dmg
 
+  linux:
+    name: Linux (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: linux-app/package-lock.json
+
+      - name: 앱 빌드 (AppImage, deb)
+        working-directory: linux-app
+        run: |
+          npm ci --no-audit --no-fund
+          npx electron-builder --linux --${{ matrix.arch }} --publish never
+          ls -la dist
+
+      - name: 시험 준비 (deb 설치, AppImage 풀기, 가상 화면)
+        working-directory: linux-app
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb ./dist/*.deb
+          APPIMAGE="$PWD/$(ls dist/*.AppImage)"
+          mkdir -p "$RUNNER_TEMP/appimage" && cd "$RUNNER_TEMP/appimage"
+          "$APPIMAGE" --appimage-extract > /dev/null
+
+      # 둘은 서로 다른 설정 폴더와 가상 화면을 쓰므로 동시에 돌린다.
+      # deb는 샌드박스를 켠 채로 시험한다. AppImage는 Ubuntu 24.04의 제한 때문에 --no-sandbox로 시험한다.
+      - name: 앱 시험 (흉내 서버, K-MOOC에는 접속하지 않음)
+        working-directory: linux-app
+        run: |
+          T="$RUNNER_TEMP/linux-test"; mkdir -p "$T"
+          XDG_CONFIG_HOME="$T/config-deb" xvfb-run -a test/run_test.sh "$T/deb" "$(command -v kmooc-autonext)" > "$T/deb.txt" 2>&1 &
+          DEB=$!
+          XDG_CONFIG_HOME="$T/config-appimage" APP_ARGS=--no-sandbox \
+            xvfb-run -a test/run_test.sh "$T/appimage" "$RUNNER_TEMP/appimage/squashfs-root/AppRun" > "$T/appimage.txt" 2>&1 &
+          APPIMAGE=$!
+          RESULT=0
+          wait "$DEB" || RESULT=1
+          wait "$APPIMAGE" || RESULT=1
+          echo "===== deb"; cat "$T/deb.txt"
+          echo "===== AppImage"; cat "$T/appimage.txt"
+          exit "$RESULT"
+
+      - name: 시험 기록 보관
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-${{ matrix.arch }}-test-logs
+          path: |
+            ${{ runner.temp }}/linux-test
+            !${{ runner.temp }}/linux-test/config-*
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-${{ matrix.arch }}-app
+          path: |
+            linux-app/dist/*.AppImage
+            linux-app/dist/*.deb
+
+  android:
+    name: 안드로이드
+    runs-on: ubuntu-24.04
+    env:
+      # 서명 키는 저장소 비밀값에만 있다. 없으면(포크 등) 서명하지 않은 채로 빌드만 확인한다.
+      KEYSTORE_BASE64: ${{ secrets.KMOOC_KEYSTORE_BASE64 }}
+      KMOOC_KEYSTORE_PASSWORD: ${{ secrets.KMOOC_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.9.4'
+
+      - name: 앱 빌드와 정적 검사
+        working-directory: android-app
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export KMOOC_KEYSTORE="$RUNNER_TEMP/release.jks"
+          fi
+          gradle --no-daemon assembleDebug assembleRelease lintDebug
+          find app/build/outputs/apk -name '*.apk' -exec ls -la {} +
+
+      - name: 배포할 APK 확인
+        working-directory: android-app
+        run: |
+          mkdir -p ../dist
+          APK=app/build/outputs/apk/release/app-release.apk
+          if [ -f "$APK" ]; then
+            TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/36* | sort -V | tail -n 1)"
+            "$TOOLS/apksigner" verify --print-certs "$APK"
+            cp "$APK" ../dist/KMOOC-AutoNext-Android.apk
+          elif [ "${GITHUB_REF#refs/tags/v}" != "$GITHUB_REF" ]; then
+            echo "::error::릴리스에는 서명한 APK가 필요합니다. 저장소 비밀값 KMOOC_KEYSTORE_BASE64, KMOOC_KEYSTORE_PASSWORD를 확인하세요."
+            exit 1
+          else
+            echo "서명 키가 없어 배포용 APK는 만들지 않습니다."
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-debug
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-app
+          path: dist/KMOOC-AutoNext-Android.apk
+          if-no-files-found: ignore
+
+  android-test:
+    name: 안드로이드 시험 (API ${{ matrix.api }})
+    needs: android
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 36]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-debug
+          path: android-app/app/build/outputs/apk/debug
+
+      - name: 에뮬레이터 가속 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: 앱 시험 (에뮬레이터, 흉내 서버)
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: android-app/test/run_test.sh "$RUNNER_TEMP/android-test"
+
+      - name: 시험 기록 보관
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-${{ matrix.api }}-test-logs
+          path: ${{ runner.temp }}/android-test
+          if-no-files-found: ignore
+
+  ios:
+    name: iOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 시뮬레이터 켜기 (뒤에서)
+        run: |
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          phones = [(r, d["udid"], d["name"]) for r in sorted(runtimes) if "iOS" in r for d in runtimes[r] if d["name"].startswith("iPhone")]
+          print(phones[-1][1])
+          print(phones[-1], file=sys.stderr)')"
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE"
+
+      - name: 앱 빌드 (시뮬레이터용, 기기용)
+        run: |
+          xcodebuild -version
+          ./ios-app/build.sh sim
+          ./ios-app/build.sh
+
+      - name: 앱 시험 (시뮬레이터, 흉내 서버)
+        run: |
+          xcrun simctl bootstatus "$DEVICE"
+          ./ios-app/test/run_test.sh "$RUNNER_TEMP/ios-test" "$DEVICE"
+
+      - name: 시험 기록 보관
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-test-logs
+          path: ${{ runner.temp }}/ios-test
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios-app
+          path: ios-app/build/KMOOC-AutoNext-iOS-unsigned.ipa
+
+  browsers:
+    name: 브라우저 (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, edge, firefox]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 사용자 스크립트가 확장 프로그램과 같은지 확인
+        run: sh userscript/sync.sh --check
+
+      - name: 확장 프로그램 검사 (Mozilla web-ext)
+        if: matrix.browser == 'firefox'
+        run: npx --yes web-ext@10.10.0 lint --source-dir chrome-extension --ignore-files 'test/**' --warnings-as-errors
+
+      # 창 없는 진짜 브라우저. Ubuntu 24.04의 제한 때문에 크롬 계열은 샌드박스를 끄고 시험한다.
+      - name: 확장 프로그램 시험 (흉내 서버)
+        env:
+          BROWSER: ${{ matrix.browser == 'edge' && '/usr/bin/microsoft-edge' || '' }}
+          BROWSER_ARGS: --no-sandbox
+        run: |
+          ENGINE=chrome; [ "${{ matrix.browser }}" = firefox ] && ENGINE=firefox
+          python3 chrome-extension/test/run_test.py "$ENGINE" "$RUNNER_TEMP/browser-test"
+
+      - name: 확장 프로그램 묶음 만들기
+        if: matrix.browser == 'chrome'
+        run: |
+          mkdir -p dist/KMOOC-AutoNext-Extension
+          cp chrome-extension/manifest.json chrome-extension/content.js dist/KMOOC-AutoNext-Extension/
+          (cd dist && zip -r KMOOC-AutoNext-Extension.zip KMOOC-AutoNext-Extension)
+
+      - if: matrix.browser == 'chrome'
+        uses: actions/upload-artifact@v7
+        with:
+          name: extension-app
+          path: dist/KMOOC-AutoNext-Extension.zip
+
   release:
     name: 릴리스
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, macos]
+    needs: [windows, macos, linux, android, android-test, ios, browsers]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -162,7 +403,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ls -la dist
-          gh release create "$GITHUB_REF_NAME" \
-            dist/KMOOC-AutoNext-Setup.exe dist/KMOOC-AutoNext-macOS.dmg dist/KMOOC-AutoNext-Windows.zip \
+          cd dist
+          FILES="KMOOC-AutoNext-Setup.exe KMOOC-AutoNext-Windows.zip KMOOC-AutoNext-macOS.dmg
+            KMOOC-AutoNext-Android.apk KMOOC-AutoNext-iOS-unsigned.ipa
+            KMOOC-AutoNext-Linux-x86_64.AppImage KMOOC-AutoNext-Linux-amd64.deb
+            KMOOC-AutoNext-Linux-arm64.AppImage KMOOC-AutoNext-Linux-arm64.deb
+            KMOOC-AutoNext-Extension.zip"
+          ls -la
+          sha256sum $FILES > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cd ..
+          gh release create "$GITHUB_REF_NAME" $(for f in $FILES SHA256SUMS.txt; do echo "dist/$f"; done) \
             --title "$GITHUB_REF_NAME" --notes-file .github/release-notes.md

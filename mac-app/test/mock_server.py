@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """K-MOOC 강의 뷰어를 흉내 내는 시험용 서버. 실제 사이트와는 통신하지 않는다.
 
-사용: python3 mock_server.py <포트> <음원 파일>
+사용: python3 mock_server.py <포트> <음원 파일(.m4a 또는 .wav)>
+      MOCK_ORIGIN=https://lms.kmooc.kr:<포트> MOCK_CERT=cert.pem MOCK_KEY=key.pem 을 주면 https로 연다
+      (확장 프로그램 시험용. 브라우저가 이 이름을 이 컴퓨터로 찾아오게 따로 설정해야 한다).
 
 뷰어 페이지의 동작은 2026-11-30에 읽은 lms.kmooc.kr 의 mod/vod/amd/src/vod.js 를 따라 했다.
   - 영상이 끝나면 .video-js 안에 #next-video-btn 을 붙이고, 누르면 0.5초 뒤 다음 주소로 간다.
@@ -12,6 +14,7 @@
 import json
 import os
 import re
+import ssl
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -19,7 +22,8 @@ from urllib.parse import parse_qs, urlparse
 
 PORT = int(sys.argv[1])
 MEDIA = sys.argv[2]
-ORIGIN = "http://127.0.0.1:%d" % PORT
+ORIGIN = os.environ.get("MOCK_ORIGIN") or "http://127.0.0.1:%d" % PORT
+MEDIA_TYPE = "audio/wav" if MEDIA.lower().endswith(".wav") else "audio/mp4"
 
 # button: 끝나면 "다음 영상보기" 버튼을 띄움 / info: 페이지 안 progress(...) 에 다음 주소가 있음
 # resume: 이어 보기 확인 창 / theater: 큰 화면으로 보고 있던 것처럼 흉내
@@ -33,7 +37,7 @@ SCENES = {
 COURSE_ORDER = [("vod", 101), ("vod", 102), ("vod", 103), ("vod", 104), ("quiz", 900), ("vod", 105)]
 
 VIEWER = """<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><title>흉내 강의 __ID__</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>흉내 강의 __ID__</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/video.js/7.20.3/video-js.min.css">
 <style>
 body{margin:0;font-family:-apple-system,sans-serif;background:#222;color:#eee}
@@ -50,7 +54,7 @@ body{margin:0;font-family:-apple-system,sans-serif;background:#222;color:#eee}
   </div>
   <div class="vod-container"><div class="vod-player"><div class="vod-viewer">
     <video id="my-video" class="video-js vjs-default-skin vjs-big-play-centered" controls preload="auto">
-      <source src="/media/clip.m4a" type="audio/mp4">
+      <source src="/media/clip.m4a" type="__MEDIA_TYPE__">
     </video>
   </div></div></div>
   <div class="vod-footer">진도 체크 기간 : 흉내</div>
@@ -134,6 +138,7 @@ def viewer_html(vid):
     info = json.dumps(nxt if s["info"] else "").replace("/", "\\/")
     html = VIEWER
     html = html.replace("__ID__", str(vid))
+    html = html.replace("__MEDIA_TYPE__", MEDIA_TYPE)
     html = html.replace("__NEXT_PLAIN__", json.dumps(nxt if s["button"] else ""))
     html = html.replace("__BUTTON__", "true" if s["button"] else "false")
     html = html.replace("__RESUME__", "true" if s["resume"] else "false")
@@ -189,7 +194,7 @@ class Handler(BaseHTTPRequestHandler):
                 start = max(0, size - int(m.group(2)))
         length = max(0, end - start + 1)
         self.send_response(206 if partial else 200)
-        self.send_header("Content-Type", "audio/mp4")
+        self.send_header("Content-Type", MEDIA_TYPE)
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(length))
         if partial:
@@ -236,4 +241,9 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     note("mock server on " + ORIGIN)
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    if os.environ.get("MOCK_CERT"):
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(os.environ["MOCK_CERT"], os.environ["MOCK_KEY"])
+        server.socket = context.wrap_socket(server.socket, server_side=True)
+    server.serve_forever()

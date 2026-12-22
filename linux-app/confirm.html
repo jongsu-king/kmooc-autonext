@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>K-MOOC 자동재생</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; padding: 20px; font: 15px/1.5 system-ui, "Noto Sans KR", "Noto Sans CJK KR", sans-serif;
+         display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; }
+  #message { white-space: pre-wrap; overflow: auto; flex: 1; }
+  #note { opacity: .7; font-size: 13px; min-height: 20px; margin: 8px 0 12px; }
+  nav { display: flex; justify-content: flex-end; gap: 8px; }
+  a { color: inherit; text-decoration: none; padding: 6px 18px; border-radius: 6px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
+  a.ok { background: #1f5fc4; border-color: #1f5fc4; color: #fff; }
+  a:focus-visible { outline: 2px solid #4da3f0; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div id="message"></div>
+<div id="note"></div>
+<!-- 누르면 이 주소로 가려고 하고, 앱이 그 이동을 막으면서 답으로 받는다. -->
+<nav><a class="ok" id="ok" href="https://confirm.invalid/ok">확인</a><a href="https://confirm.invalid/cancel">취소</a></nav>
+</body>
+</html>

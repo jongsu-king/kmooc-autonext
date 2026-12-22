@@ -1,14 +1,18 @@
 // ==UserScript==
 // @name         K-MOOC 자동 다음 영상
 // @namespace    kmooc-autonext
-// @version      0.2.0
+// @version      0.3.0
 // @description  K-MOOC 강의 영상이 끝나면 다음 영상으로 자동으로 넘어가 재생합니다.
 // @match        https://lms.kmooc.kr/mod/vod/*
 // @run-at       document-idle
 // @grant        none
+// @homepageURL  https://github.com/jongsu-king/kmooc-autonext
+// @updateURL    https://raw.githubusercontent.com/jongsu-king/kmooc-autonext/main/userscript/kmooc-autonext.user.js
+// @downloadURL  https://raw.githubusercontent.com/jongsu-king/kmooc-autonext/main/userscript/kmooc-autonext.user.js
 // ==/UserScript==
 
-// 크롬 확장 프로그램의 content script로도, 사용자 스크립트(Tampermonkey, Safari용 Userscripts)로도 쓸 수 있다.
+// 확장 프로그램(크롬, Edge, 웨일, Firefox)의 content script로도, 사용자 스크립트(Tampermonkey, Safari용 Userscripts)로도 쓸 수 있다.
+// 고친 뒤에는 userscript/sync.sh 로 userscript/kmooc-autonext.user.js 를 맞춘다(같은 내용이어야 한다).
 // 영상을 건너뛰거나 진도를 바꾸지 않는다. 영상이 끝까지 재생된 뒤에만 움직인다.
 (function () {
   'use strict';
@@ -17,7 +21,7 @@
   window.__kmoocAutoNext = true;
 
   // ---- 설정 ----
-  var VERSION = '0.2.0';
+  var VERSION = '0.3.0';
   var COUNTDOWN_SEC = 5;                      // 영상이 끝난 뒤 넘어가기까지 기다리는 시간(초)
   var ENABLED_KEY = 'kmoocAutoNext.enabled';  // localStorage: 켬/끔
   var ARRIVE_KEY = 'kmoocAutoNext.arrive';    // sessionStorage: 자동으로 넘어온 직후 표시
@@ -109,13 +113,14 @@
         'position:fixed', 'top:64px', 'left:50%', 'transform:translateX(-50%)',
         'z-index:2147483647', 'display:none', 'align-items:center', 'gap:12px',
         'padding:10px 16px', 'border-radius:8px', 'background:rgba(20,20,28,.92)',
-        'color:#fff', 'font-size:15px', 'line-height:1.4', 'white-space:nowrap',
+        'color:#fff', 'font-size:15px', 'line-height:1.4',
+        'box-sizing:border-box', 'width:max-content', 'max-width:calc(100vw - 24px)',
         'box-shadow:0 4px 16px rgba(0,0,0,.35)',
         'font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif'
       ].join(';');
       toastMsg = document.createElement('span');
       toastBtns = document.createElement('span');
-      toastBtns.style.cssText = 'display:inline-flex;gap:8px';
+      toastBtns.style.cssText = 'display:inline-flex;gap:8px;flex:none;white-space:nowrap';
       ui.appendChild(toastMsg);
       ui.appendChild(toastBtns);
     }

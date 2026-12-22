@@ -1,0 +1,83 @@
+plugins {
+    id 'com.android.application'
+}
+
+// 자동 넘김 스크립트는 Mac 앱과 같은 파일을 쓴다. 빌드할 때 앱에 넣는다.
+abstract class CopyScript extends DefaultTask {
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getSource()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutput()
+
+    @TaskAction
+    void copy() {
+        def target = output.file('autonext.js').get().asFile
+        target.parentFile.mkdirs()
+        target.bytes = source.get().asFile.bytes
+    }
+}
+
+def copyScript = tasks.register('copyAutonextScript', CopyScript) {
+    source = rootProject.layout.projectDirectory.file('../mac-app/Resources/autonext.js')
+}
+
+android {
+    namespace = 'io.github.jongsuking.kmoocautonext'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'io.github.jongsuking.kmoocautonext'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 10200
+        versionName = '1.2.0'
+    }
+
+    // 서명 키는 저장소에 두지 않는다. 환경 변수로 받고, 없으면 릴리스 빌드에 서명하지 않는다.
+    def keystore = System.getenv('KMOOC_KEYSTORE')
+    if (keystore) {
+        signingConfigs {
+            release {
+                storeFile = file(keystore)
+                storePassword = System.getenv('KMOOC_KEYSTORE_PASSWORD')
+                keyAlias = System.getenv('KMOOC_KEY_ALIAS') ?: 'kmooc-autonext'
+                keyPassword = System.getenv('KMOOC_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = '.debug'
+        }
+        release {
+            minifyEnabled = false
+            if (keystore) {
+                signingConfig = signingConfigs.release
+            }
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError = true
+        // 화면 글은 한국어 하나뿐이라 문자열 자원으로 나누지 않는다.
+        disable 'HardcodedText', 'SetTextI18n'
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(copyScript) { it.output }
+    }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "kmooc-autonext",
+  "productName": "K-MOOC AutoNext",
+  "version": "1.2.0",
+  "description": "K-MOOC 강의 영상이 끝나면 다음 영상으로 넘어가 재생하는 전용 앱 (비공식)",
+  "homepage": "https://github.com/jongsu-king/kmooc-autonext",
+  "license": "MIT",
+  "author": "jongsu-king <jongsu-king@users.noreply.github.com>",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --linux --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.jongsuking.kmoocautonext",
+    "artifactName": "KMOOC-AutoNext-Linux-${arch}.${ext}",
+    "directories": { "output": "dist", "buildResources": "build-resources" },
+    "files": ["main.js", "preload.js", "confirm.html", "package.json"],
+    "extraResources": [{ "from": "../mac-app/Resources/autonext.js", "to": "autonext.js" }],
+    "electronLanguages": ["ko", "en-US"],
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "executableName": "kmooc-autonext",
+      "icon": "build-resources/icon.png",
+      "category": "Education",
+      "synopsis": "K-MOOC 강의 영상 자동 이어 보기",
+      "desktop": {
+        "entry": {
+          "Name": "K-MOOC AutoNext",
+          "Name[ko]": "K-MOOC 자동재생",
+          "Comment[ko]": "K-MOOC 강의 영상이 끝나면 다음 영상 재생"
+        }
+      }
+    }
+  }
+}
