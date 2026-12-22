@@ -106,6 +106,9 @@ def run_chrome(tmp, port, url, log):
     def fail(reason):
         with open(output, encoding="utf-8", errors="replace") as f:
             print("브라우저 출력의 끝부분:\n" + f.read()[-3000:])
+        if sys.platform == "linux":
+            subprocess.call("ps -ef | grep -v grep | grep -iE 'edge|chrom' | cut -c1-230 | head -12; ls -l /proc/%d/fd | head -20"
+                            % proc.pid, shell=True, stderr=subprocess.DEVNULL)
         sys.exit(reason)
 
     def call(method, params, session=None):

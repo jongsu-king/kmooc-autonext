@@ -364,8 +364,10 @@ jobs:
       # 창 없는 진짜 브라우저. Ubuntu 24.04의 제한 때문에 크롬 계열은 샌드박스를 끄고 시험한다.
       - name: 확장 프로그램 시험 (흉내 서버)
         env:
-          BROWSER: ${{ matrix.browser == 'edge' && '/usr/bin/microsoft-edge' || '' }}
-          BROWSER_ARGS: --no-sandbox
+          BROWSER: ${{ matrix.browser == 'edge' && '/opt/microsoft/msedge/msedge' || '' }}
+          BROWSER_ARGS: >-
+            --no-sandbox
+            ${{ matrix.browser == 'edge' && '--password-store=basic --disable-sync --disable-background-networking --disable-component-update --disable-field-trial-config --edge-skip-compat-layer-relaunch --disable-features=msForceBrowserSignIn --enable-automation' || '' }}
         run: |
           ENGINE=chrome; [ "${{ matrix.browser }}" = firefox ] && ENGINE=firefox
           python3 chrome-extension/test/run_test.py "$ENGINE" "$RUNNER_TEMP/browser-test"
