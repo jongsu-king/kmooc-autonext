@@ -98,6 +98,8 @@ foreach ($id in 102, 103, 104, 105) {
     Check ($serverText -match "ev=play id=$id") "video ${id}: playback started without a click"
 }
 Check ($serverText -match 'serve viewer id=105') 'reached video 105 through the course list (quiz skipped)'
+Check ($serverText -match '(?s)ev=replay id=101.*ev=ended id=101.*ev=nextclick id=101') 'video 101: after a replay it waited for the end again'
+Check ($serverText -notmatch '(?s)ev=ended id=102.*ev=play id=102') 'video 102: the finished video was not started again'
 
 if ($script:failed) {
     Write-Host 'RESULT: FAILED'

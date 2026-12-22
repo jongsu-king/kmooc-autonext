@@ -277,6 +277,11 @@ jobs:
         with:
           name: android-debug
           path: android-app/app/build/outputs/apk/debug
+      - uses: actions/download-artifact@v8
+        continue-on-error: true   # 서명 키가 없는 포크에는 배포용 APK가 없다
+        with:
+          name: android-app
+          path: ${{ runner.temp }}/release
 
       - name: 에뮬레이터 가속 켜기
         run: |
@@ -293,7 +298,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: android-app/test/run_test.sh "$RUNNER_TEMP/android-test"
+          script: android-app/test/run_test.sh "$RUNNER_TEMP/android-test" "$RUNNER_TEMP/release/KMOOC-AutoNext-Android.apk"
 
       - name: 시험 기록 보관
         if: always()

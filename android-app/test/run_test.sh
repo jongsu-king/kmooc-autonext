@@ -1,7 +1,8 @@
 #!/bin/bash
 # 연결된 안드로이드 기기나 에뮬레이터에서 흉내 서버로 다섯 편 연속 재생을 시험한다. 실제 K-MOOC에는 접속하지 않는다.
 #
-# 사용: test/run_test.sh <결과를 둘 폴더>
+# 사용: test/run_test.sh <결과를 둘 폴더> [배포용 APK]
+#   배포용 APK를 적으면 네트워크를 끈 채 설치해서 열리는지도 본다(에뮬레이터용. 이미 그 앱이 설치돼 있으면 건너뛴다).
 #   먼저 gradle assembleDebug 로 빌드해 둔다. 시험용 앱(…kmoocautonext.debug)은 따로 설치되어, 쓰던 앱을 건드리지 않는다.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -53,6 +54,23 @@ grep -q "ev=closebutton id=105" "$OUT/server.log"; check $? "뒤로 단추가 �
 grep -q "창 닫힘" "$OUT/app.log"; check $? "영상 창이 닫힘"
 [ "$(grep -c 'serve course' "$OUT/server.log")" -gt "$BEFORE" ]; check $? "강의실 화면이 새로 고쳐짐"
 adb exec-out screencap -p > "$OUT/closed.png"
+
+# 배포할 파일 그대로 열어 본다. 시험용 주소를 받지 않는 빌드라, 실제 사이트에 접속하지 않게 네트워크를 끈다.
+RELEASE="${2:-}"
+RELEASE_PKG=io.github.jongsuking.kmoocautonext
+if [ -f "$RELEASE" ] && ! adb shell pm path "$RELEASE_PKG" | grep -q package:; then
+  adb shell svc wifi disable; adb shell svc data disable
+  sleep 2
+  adb install "$RELEASE"; check $? "배포용 APK가 설치됨"
+  adb logcat -c
+  adb shell am start -W -n "$RELEASE_PKG/$RELEASE_PKG.MainActivity"
+  sleep 8
+  adb exec-out screencap -p > "$OUT/release.png"
+  adb shell pidof "$RELEASE_PKG" > /dev/null && ! adb logcat -d | grep -q "FATAL EXCEPTION"
+  check $? "배포용 APK가 열리고 그대로 켜져 있음"
+  adb uninstall "$RELEASE_PKG" > /dev/null
+  adb shell svc wifi enable; adb shell svc data enable
+fi
 
 if [ "$RESULT" -ne 0 ]; then
   echo "----- app.log -----"; cat "$OUT/app.log"

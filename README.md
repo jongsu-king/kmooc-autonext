@@ -6,11 +6,11 @@
 [![Latest release](https://img.shields.io/github/v/release/jongsu-king/kmooc-autonext)](https://github.com/jongsu-king/kmooc-autonext/releases/latest)
 [![Build](https://github.com/jongsu-king/kmooc-autonext/actions/workflows/build.yml/badge.svg)](https://github.com/jongsu-king/kmooc-autonext/actions/workflows/build.yml)
 
-When a lecture video on K-MOOC (`lms.kmooc.kr`, the Korean open online course site) ends, this tool moves on to the next video and starts playing it. It comes in three forms that do the same job.
+When a lecture video on K-MOOC (`lms.kmooc.kr`, the Korean open online course site) ends, this tool moves on to the next video and starts playing it. It works on Windows, macOS, Linux, Android, and iPhone and iPad. There are several forms that do the same job; pick the one that fits your device.
 
-- **Chrome extension** (`chrome-extension/`): for watching K-MOOC in Chrome. For macOS and Windows there are also launcher scripts that open a separate Chrome window for K-MOOC with a double click.
-- **Mac app** (`mac-app/`): a small app that opens only K-MOOC. It does not touch your browser settings. Installed from a disk image (dmg).
-- **Windows app** (`windows-app/`): the same idea for Windows. Installed with a setup program (Setup.exe).
+- **Apps**: small apps that open only K-MOOC and do not touch your browser settings, for [Windows](#windows-app), [Mac](#mac-app), [Linux](#linux-app), [Android](#android-app), and [iPhone and iPad](#iphone-and-ipad-app).
+- **Browser extension** (`chrome-extension/`): for watching K-MOOC in Chrome, Edge or Naver Whale. For macOS and Windows there are also launcher scripts that open a separate Chrome window for K-MOOC with a double click.
+- **Userscript** (`userscript/`): for Firefox and Safari. It goes into a userscript manager such as Tampermonkey.
 
 ![Video window after a lecture ended, with a notice that counts down 3 seconds to the next video and a cancel button](docs/mock-countdown.png)
 
@@ -24,9 +24,12 @@ This is an unofficial tool with no connection to K-MOOC. Its screens and notices
 - [Why it exists](#why-it-exists)
 - [What it does and does not do](#what-it-does-and-does-not-do)
 - [Which one to use](#which-one-to-use)
-- [Chrome extension](#chrome-extension)
+- [Browser extension](#browser-extension)
 - [Mac app](#mac-app)
 - [Windows app](#windows-app)
+- [Linux app](#linux-app)
+- [Android app](#android-app)
+- [iPhone and iPad app](#iphone-and-ipad-app)
 - [How it works](#how-it-works)
 - [Privacy and security](#privacy-and-security)
 - [Tested environments](#tested-environments)
@@ -39,19 +42,29 @@ This is an unofficial tool with no connection to K-MOOC. Its screens and notices
 
 ## Download
 
-The apps are on the [release page](https://github.com/jongsu-king/kmooc-autonext/releases/latest). These are the files of v1.1.0.
+Get the files from the [release page](https://github.com/jongsu-king/kmooc-autonext/releases/latest). These are the files of v1.2.0.
 
-| File | For | Kind | Size |
+| Device | File | Kind | Size |
 |---|---|---|---|
-| `KMOOC-AutoNext-Setup.exe` | Windows 10, 11 | Installer | 2.3 MiB |
-| `KMOOC-AutoNext-macOS.dmg` | macOS 13.3 or later (Apple Silicon and Intel) | Disk image | 510 KiB |
-| `KMOOC-AutoNext-Windows.zip` | Windows 10, 11 | Portable folder, no installation | 436 KiB |
+| Windows 10, 11 | `KMOOC-AutoNext-Setup.exe` | Installer | 2.3 MiB |
+| Windows 10, 11 | `KMOOC-AutoNext-Windows.zip` | Portable folder, no installation | 0.4 MiB |
+| macOS 13.3 or later (Apple Silicon and Intel) | `KMOOC-AutoNext-macOS.dmg` | Disk image | 0.5 MiB |
+| Android 8.0 or later | `KMOOC-AutoNext-Android.apk` | App package | 0.6 MiB |
+| iPhone and iPad (iOS 16 or later) | `KMOOC-AutoNext-iOS-unsigned.ipa` | Unsigned app. **Cannot be installed as it is** | 0.3 MiB |
+| Linux (Ubuntu, Debian and relatives) | `KMOOC-AutoNext-Linux-amd64.deb` | Package | 95 MiB |
+| Linux (others) | `KMOOC-AutoNext-Linux-x86_64.AppImage` | Runs without installation | 118 MiB |
+| Chrome, Edge, Whale | `KMOOC-AutoNext-Extension.zip` | Extension folder | 8 KiB |
 
-- **Windows**: run `KMOOC-AutoNext-Setup.exe` and click **다음** (Next) through the steps. A **K-MOOC 자동재생** icon appears in the Start menu and on the desktop. It does not ask for administrator rights. If "Windows protected your PC" appears, choose **More info → Run anyway**. The browser may also ask once more while downloading, because the file is not commonly downloaded.
+For Linux on ARM there are `KMOOC-AutoNext-Linux-arm64.deb` and `KMOOC-AutoNext-Linux-arm64.AppImage`. `SHA256SUMS.txt` lists the SHA-256 of every file.
+
+- **Windows**: run `KMOOC-AutoNext-Setup.exe` and click **다음** (Next) through the steps. A **K-MOOC 자동재생** icon appears in the Start menu and on the desktop. It does not ask for administrator rights. If "Windows protected your PC" appears, choose **More info → Run anyway**. The browser may also ask once more while downloading, because the file is not commonly downloaded. To use it without installing, unpack `KMOOC-AutoNext-Windows.zip` and run `KMOOCAutoNext.exe` in the `KMOOC-AutoNext` folder.
 - **macOS**: open `KMOOC-AutoNext-macOS.dmg` and drag the `K-MOOC 자동재생` app onto the **Applications** shortcut next to it. If a warning appears on first launch, click **Open Anyway** in **System Settings → Privacy & Security**.
-- **Windows without installing**: unpack `KMOOC-AutoNext-Windows.zip` and run `KMOOCAutoNext.exe` in the `KMOOC-AutoNext` folder.
+- **Android**: download `KMOOC-AutoNext-Android.apk` with the browser on your phone and open it. The first time, Android asks whether that browser may install unknown apps. The steps are in [Android app](#android-app).
+- **iPhone and iPad**: Apple does not allow apps from outside the App Store to be installed directly. You have to sign the app with your own Apple account, and with a free account you have to sign it again every 7 days. If that is too much trouble, there is the [userscript](#method-4-userscript-firefox-safari) for Safari. The steps are in [iPhone and iPad app](#iphone-and-ipad-app).
+- **Linux**: on Ubuntu and Debian relatives use the deb. The steps are in [Linux app](#linux-app).
+- **Browsers**: see [Browser extension](#browser-extension).
 
-The warnings appear because the programs do not carry a paid Microsoft or Apple signature. The release files are built from the source in this repository by GitHub Actions, and if you prefer, you can build them yourself as described below. The Chrome extension is installed from a copy of the repository (see [Chrome extension](#chrome-extension)).
+The warnings appear because the programs are not registered with Microsoft, Apple or Google. The release files are built from the source in this repository by GitHub Actions, and if you prefer, you can build them yourself as described below.
 
 ## Why it exists
 
@@ -77,33 +90,50 @@ It does not:
 
 ## Which one to use
 
-| | Chrome extension | Mac app | Windows app |
-|---|---|---|---|
-| Runs on | Windows, macOS, Linux with Chrome | macOS 13.3 or later | Windows 10, 11 |
-| Installation | Load a folder in Chrome's extension page. On macOS and Windows a launcher icon for a separate Chrome window is also possible | Open the dmg and drag the app to Applications (or build it yourself) | Run the installer (or use the portable folder, or build it yourself) |
-| Needs | Google Chrome | Nothing (Xcode Command Line Tools only for building) | Nothing (the WebView2 Runtime and .NET Framework 4.8 are part of Windows; if the runtime is missing, the installer downloads and installs it) |
-| Login | The login already saved in Chrome | Separate login in the app (kept in the app) | Separate login in the app (kept in the app) |
-| "Continue watching?" dialog | Left alone (you have to click it) | On videos reached automatically, answers "OK" after 10 s | On videos reached automatically, answers "OK" after 10 s |
-| Moving on while in full screen | Full screen ends | Continues in a full-screen window | Full screen ends |
-| Activity log | None | `~/Library/Logs/KMOOCAutoNext.log` | `%LOCALAPPDATA%\KMOOC-AutoNext\app\app.log` |
+| Your device | Recommended | Other ways |
+|---|---|---|
+| Windows | [Windows app](#windows-app) | Extension for Chrome, Edge or Whale; separate Chrome window |
+| Mac | [Mac app](#mac-app) | Extension for Chrome, Edge or Whale; separate Chrome window; userscript for Safari |
+| Linux | [Linux app](#linux-app) | Extension for Chrome or Edge; userscript for Firefox |
+| Android | [Android app](#android-app) | |
+| iPhone, iPad | [iPhone and iPad app](#iphone-and-ipad-app) (needs signing) | Userscript for Safari |
 
-If you normally watch K-MOOC in Chrome, the extension is the simple choice. To play several videos while you are away from the computer, the apps are better: they do not stop at the "continue watching" dialog, and autoplay is never blocked.
+How the forms differ:
+
+| | Login | "Continue watching?" dialog | Moving on while in full screen | Activity log |
+|---|---|---|---|---|
+| Browser extension, userscript | The login already saved in the browser | Left alone (you have to click it) | Full screen ends | None |
+| Windows app | Separate, in the app | Answers "OK" after 10 s | Full screen ends | `%LOCALAPPDATA%\KMOOC-AutoNext\app\app.log` |
+| Mac app | Separate, in the app | Answers "OK" after 10 s | Continues in a full-screen window | `~/Library/Logs/KMOOCAutoNext.log` |
+| Linux app | Separate, in the app | Answers "OK" after 10 s | Continues in a full-screen window | `~/.config/kmooc-autonext/app.log` |
+| Android app | Separate, in the app | Answers "OK" after 10 s | Continues, filling the app screen | **⋮ → 기록 보기** (Show log) in the app |
+| iPhone and iPad app | Separate, in the app | Answers "OK" after 10 s | Continues, filling the app screen | Top right button → **기록 보기** (Show log) in the app |
+
+The apps answer "OK" only on videos that were reached automatically.
+
+If you normally watch K-MOOC in Chrome, the extension is the simple choice. To play several videos while you are away from the device, the apps are better: they do not stop at the "continue watching" dialog, and autoplay is never blocked.
 
 ---
 
-## Chrome extension
+## Browser extension
 
 It consists of two files, `manifest.json` (Manifest V3) and `content.js`. It asks for no permissions and runs only on `https://lms.kmooc.kr/mod/vod/*`, the lecture video window.
 
-### Method 1. Install in Chrome (Windows, macOS, Linux)
+| Browser | Method |
+|---|---|
+| Chrome, Edge, Naver Whale (Windows, macOS, Linux) | Method 1 |
+| Chrome, but apart from your normal Chrome (macOS, Windows) | Methods 2 and 3 |
+| Firefox, Safari (Mac, iPhone, iPad) | Method 4 |
 
-1. Download this repository: green **Code** button at the top → **Download ZIP**, then unpack it.
-2. Type `chrome://extensions` in Chrome's address bar to open the extension page.
-3. Turn on **Developer mode** at the top right.
-4. Click **Load unpacked** at the top left and choose the `chrome-extension` folder (the one that contains `manifest.json`).
+### Method 1. Install in Chrome, Edge or Whale
+
+1. Get `KMOOC-AutoNext-Extension.zip` from [Download](#download) and unpack it. You get the folder `KMOOC-AutoNext-Extension`. (If you downloaded the whole repository, its `chrome-extension` folder works the same way.)
+2. Type `chrome://extensions` in the address bar to open the extension page. In Edge it is `edge://extensions`, in Whale `whale://extensions`.
+3. Turn on **Developer mode**. In Chrome it is at the top right.
+4. Click **Load unpacked** (the wording differs a little between browsers) and choose the unpacked folder (the one that contains `manifest.json`).
 5. When "K-MOOC 자동 다음 영상" appears in the list, you are done.
 
-The extension disappears if you delete or move the folder, so load it from a place where it can stay. Chrome also turns the extension off when Developer mode is switched off, so leave it on.
+The extension disappears if you delete or move the folder, so load it from a place where it can stay. Chrome also turns the extension off when Developer mode is switched off, so leave it on. It does not update by itself: for a new version, copy the new files over the old ones in the same folder and press the reload button on the extension page.
 
 ### Method 2. Separate Chrome window on macOS
 
@@ -156,9 +186,25 @@ The launcher (`launch.ps1`) does the same as the macOS one.
 
 To remove it, delete the desktop shortcut and the folder `%LOCALAPPDATA%\KMOOC-AutoNext`.
 
-### Method 4. As a userscript
+### Method 4. Userscript (Firefox, Safari)
 
-`chrome-extension/content.js` starts with a userscript header (`// ==UserScript==`), so its contents can be pasted into a userscript manager such as Tampermonkey. This method has not been tested.
+Firefox keeps only extensions that Mozilla has signed, and this one is not signed. Safari accepts only extensions that come inside an app. In these two browsers the script therefore goes into a userscript manager. The script is `userscript/kmooc-autonext.user.js`, with the same contents as the extension's `content.js`.
+
+**Firefox**
+
+1. Install [Tampermonkey](https://addons.mozilla.org/firefox/addon/tampermonkey/) from the Firefox add-ons site.
+2. Open the [script address](https://raw.githubusercontent.com/jongsu-king/kmooc-autonext/main/userscript/kmooc-autonext.user.js). Tampermonkey shows its installation page; click **Install**.
+3. Firefox blocks autoplay with sound by default. In the lecture video window, click the icon at the left of the address bar and set autoplay to **Allow Audio and Video**. Without this you may have to click the video once after it has moved on.
+
+**Safari (Mac, iPhone, iPad)**
+
+1. Install [Userscripts](https://apps.apple.com/app/userscripts/id1463298887) from the App Store, turn it on in Safari's extension settings, and allow it on `lms.kmooc.kr`.
+2. Open the [script address](https://raw.githubusercontent.com/jongsu-king/kmooc-autonext/main/userscript/kmooc-autonext.user.js) in Safari and install the script with the Userscripts button.
+3. On a Mac, set `lms.kmooc.kr` to **Allow All Auto-Play** in **Safari → Settings → Websites → Auto-Play**.
+
+The steps with a script manager and the behaviour on the real site have not been tried. Only an automated test was run, with the same script loaded temporarily into Firefox (see [Tested environments](#tested-environments)).
+
+To try it briefly in Firefox without a manager, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and choose `chrome-extension/manifest.json`. It is gone when Firefox closes.
 
 ### Using it
 
@@ -324,6 +370,106 @@ Login and settings are in `%LOCALAPPDATA%\KMOOC-AutoNext\app`. Delete this folde
 
 ---
 
+## Linux app
+
+The Linux version of `K-MOOC 자동재생`. It draws its window with Electron (the same engine as Chrome) and uses the auto-next script of the Mac app (`mac-app/Resources/autonext.js`) unchanged.
+
+### Installation
+
+**Ubuntu, Debian, Linux Mint and relatives**: download `KMOOC-AutoNext-Linux-amd64.deb` and double-click it, or run this in the folder you saved it to:
+
+```bash
+sudo apt install ./KMOOC-AutoNext-Linux-amd64.deb
+```
+
+**K-MOOC 자동재생** (K-MOOC AutoNext on an English desktop) appears in the list of programs. In a terminal the command is `kmooc-autonext`.
+
+**Other distributions**: download the AppImage, make it executable and open it.
+
+```bash
+chmod +x KMOOC-AutoNext-Linux-x86_64.AppImage && ./KMOOC-AutoNext-Linux-x86_64.AppImage
+```
+
+The AppImage needs FUSE 2 (`libfuse2`). On Ubuntu 23.10 and later, a security setting may keep Electron apps in AppImage form from opening; use the deb there. The deb contains the security setting it needs (an AppArmor profile).
+
+**Building it yourself**: needs Node.js 22 or later. The deb and the AppImage are created in `linux-app/dist/`.
+
+```bash
+cd linux-app && npm ci && npm run dist
+```
+
+### Using it
+
+It works like the [Mac app](#mac-app). Open the app, log in, and open a video in your course; it opens in a new window. Turn the function on and off in the menu **자동 넘김 → 영상이 끝나면 자동으로 다음 영상 재생** (Auto next → Play the next video when a video ends), or with Ctrl+Shift+N. The automatic answer to the "continue watching" dialog, keeping the large view (Esc ends it), running while the window is covered, and leaving records when closing are the same too.
+
+### Removing it
+
+Run `sudo apt remove kmooc-autonext`, or delete the AppImage file. Login, settings and log are in the folder `~/.config/kmooc-autonext`.
+
+---
+
+## Android app
+
+For phones and tablets with Android 8.0 or later. It draws pages with Android's WebView and uses the auto-next script of the Mac app unchanged. The only permission it asks for is internet access.
+
+### Installation
+
+1. Open the [release page](https://github.com/jongsu-king/kmooc-autonext/releases/latest) in the browser on your phone and download `KMOOC-AutoNext-Android.apk`.
+2. Open the downloaded file. If a notice about unknown apps appears, tap **Settings**, allow that browser to install apps, and go back.
+3. Tap **Install**. Play Protect may say that it does not know this app. That is because it is not on Google Play.
+
+New versions do not install by themselves. Download the new APK and open it; it installs over the old one and keeps your login and settings. The APKs in the releases are always signed with the same key. The SHA-256 fingerprint of its certificate is `8C:31:4C:83:86:A6:9A:3B:6D:C1:94:20:93:0C:1C:EF:87:E1:C1:47:9A:5D:8C:A5:B6:59:29:4E:47:20:8C:06`.
+
+### Using it
+
+1. Open the app and log in to K-MOOC. The login is kept in the app.
+2. Go into your course, open a video and play it. To return to the course, press **←** or the phone's back button.
+3. When the video ends, it counts down 5 seconds, opens the next video and plays it.
+
+The **자동 넘김** (Auto next) switch in the top bar turns the function on and off. The **⋮** menu has 강의실 홈 (course home), 새로 고침 (reload), 앞으로 (forward) and 기록 보기 (show log). The screen does not turn off by itself while a video is playing. **If you turn the screen off or switch to another app, the video stops.** Come back and press play to go on.
+
+If it moves on while you are in the player's full screen, the next video continues filling the app screen. The **작은 화면으로** (Smaller) button ends that.
+
+### Building it yourself
+
+Needs JDK 17 or later, the Android SDK and Gradle. It creates `android-app/app/build/outputs/apk/debug/app-debug.apk`.
+
+```bash
+cd android-app && gradle assembleDebug
+```
+
+---
+
+## iPhone and iPad app
+
+For iOS and iPadOS 16 or later. It is one Swift file (`ios-app/Sources/App.swift`, UIKit + WKWebView) and uses the auto-next script of the Mac app unchanged.
+
+### Installation
+
+The app is not on the App Store, so you have to sign it with your own Apple account. An app signed with a free account stops opening after 7 days and has to be signed again. The login in the app stays.
+
+**With a Mac and Xcode**
+
+1. Download the repository and open `ios-app/KMOOCAutoNext.xcodeproj` in Xcode.
+2. In **Signing & Capabilities**, choose your account as **Team**. If Xcode says that the bundle ID is taken, add some letters to the end of `io.github.jongsuking.kmoocautonext`.
+3. Connect the iPhone, choose it at the top, and press Run (▶). On the device you may have to turn on **Settings → Privacy & Security → Developer Mode** and trust your account in **Settings → General → VPN & Device Management**.
+
+**With the IPA file**: open `KMOOC-AutoNext-iOS-unsigned.ipa` with [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io). They sign it with your Apple account and install it. These are programs made by others, so decide for yourself before you enter your account.
+
+The app has not been installed on a real iPhone or iPad. It was checked only in the simulator (see [Tested environments](#tested-environments)).
+
+### Using it
+
+1. Open the app and log in to K-MOOC. The login is kept in the app.
+2. Go into your course, open a video and play it. **닫기** (Close) returns to the course.
+3. When the video ends, it counts down 5 seconds, opens the next video and plays it.
+
+The button at the top right opens a menu with 영상이 끝나면 다음 영상 재생 (play the next video when a video ends; on/off), 새로 고침 (reload) and 기록 보기 (show log). When you turn the device sideways, the top bar hides and the video window uses the whole screen. The screen does not turn off by itself while a video is playing. **If you turn the screen off or switch to another app, the video stops.**
+
+If it moves on while you are in the player's full screen, the next video continues filling the app screen. The **작은 화면으로** (Smaller) button ends that.
+
+---
+
 ## How it works
 
 The K-MOOC classroom is an LMS based on Moodle, and its video player is video.js. The address of a video window is `https://lms.kmooc.kr/mod/vod/viewer.php?id=<number>`. The following was found in the publicly served player script and in a real video window.
@@ -366,7 +512,7 @@ flowchart TD
 
 **When autoplay is blocked**
 
-Chrome does not let a page play video with sound if the user has never clicked on it. Once you press play on the first video, the pages reached from there within the same site may continue playing. The separate Chrome window (methods 2 and 3) and the Mac and Windows apps allow autoplay from the start, so they do not have this problem.
+Chrome does not let a page play video with sound if the user has never clicked on it. Once you press play on the first video, the pages reached from there within the same site may continue playing. Firefox and Safari have similar limits, so it is best to allow autoplay for the site in their settings (method 4). The separate Chrome window (methods 2 and 3) and the apps allow autoplay from the start, so they do not have this problem.
 
 ## Privacy and security
 
@@ -374,21 +520,33 @@ Chrome does not let a page play video with sound if the user has never clicked o
 - It makes only one kind of network request: when it cannot find the next video, it reads the course page of the same site (`/course/view.php`) once. It sends nothing to any other server.
 - It stores only the on/off setting and the "just moved here automatically" mark, and only inside the browser.
 - **진단 복사** (Copy diagnostics) puts the path and number of the address, the player state, the next-video settings, the addresses of list links (at most 15) and the browser type on the clipboard. It does not include lecture titles, names or cookies. Nothing leaves your computer until you paste it somewhere.
-- The login of the Mac and Windows apps is kept only in the storage of that app. The log file contains only paths and numbers of addresses.
+- The login of the apps is kept only in the storage of that app. The log file contains only paths and numbers of addresses, and it is not sent anywhere.
+- The Android app has only the internet permission. The iPhone and iPad app asks for the camera, microphone and photos only when you take a picture or video to hand in with an assignment, or save a downloaded picture to Photos.
+- Userscript managers (Tampermonkey, Userscripts) are programs made by others. When a manager looks for a new version, it contacts this repository's script address (`raw.githubusercontent.com`).
 - The Windows installer does not use administrator rights and does not touch system folders or other users' settings. It connects to the internet in one case only: if the WebView2 Runtime is missing, it asks and then downloads its installer from Microsoft.
 - The separate Chrome window (methods 2 and 3) starts Chrome with a debugging channel. The channel is a pipe that only the launcher and that Chrome use; no network port is opened.
 
 ## Tested environments
 
-- **Chrome extension**: 2026-12-01, macOS, Chrome 158, separate Chrome window (method 2). In a real K-MOOC course, it advanced through two videos in a row, and they played with sound. On the mock site, three in a row and "no next video" were checked. This was done with 0.1.1; 0.2.0 was checked again on the mock site.
+- **Browser extension**: 2026-12-01, macOS, Chrome 158, separate Chrome window (method 2). In a real K-MOOC course, it advanced through two videos in a row, and they played with sound. On the mock site, three in a row and "no next video" were checked. This was done with 0.1.1; 0.2.0 was checked again on the mock site.
 - **Mac app**: 2026-12-01, macOS (Apple Silicon). In a real K-MOOC course, several videos in a row played and the progress was recorded. The mock-server test (`mac-app/test/`) checked five videos in a row, the automatic answer to the "continue watching" dialog, keeping the large view, turning the function off, and closing the window.
 - Only one course was checked. Player settings may differ from course to course.
 - **Separate Chrome window for Windows (method 3)**: 2026-12-01, Windows Server 2025 on GitHub Actions, Chrome 158. Checked: installation, creating the desktop shortcut, loading the extension into Chrome, starting the window a second time, and the script ending when Chrome closes. Not checked with a real K-MOOC lecture (the extension it loads is the same file that was checked on macOS).
 - **Windows app**: 2026-12-01, same environment (WebView2 Runtime 157). Five videos in a row on the mock server: "다음 영상보기" button, automatic answer to the "continue watching" dialog, next address inside the page, search in the course list (skipping a quiz), and stopping at the last video. Not yet checked with a real K-MOOC lecture or on a Windows 10/11 PC in everyday use.
 - **Windows installer**: 2026-12-02, Windows Server 2025 on GitHub Actions, built with Inno Setup 6.7.1. Installed silently (`/VERYSILENT`), with these checks: program files, Start menu and desktop icons, name and version in the list of installed apps, the path that downloads the WebView2 Runtime installer from Microsoft and runs it (forced with a test switch), five videos in a row with the installed app, installing over an existing version, uninstall refusing while the app is running, and files, icons and list entry gone after uninstalling while the login folder stays. Not checked: a person clicking through the installer to the end (only that its pages appear in Korean), a PC that really has no WebView2 Runtime, answering **예** (Yes) to deleting the login on uninstall, and a Windows 10/11 PC in everyday use.
 - **Mac disk image**: 2026-12-02, macOS 27 (Apple Silicon) and macOS 26 on GitHub Actions. Checked that the image contains the app and the Applications shortcut, and that the app copied out of it has an intact signature and the same contents as the build. Dragging it in a Finder window was not tried.
-- GitHub Actions repeats the Windows tests, the Mac build and the disk image check at every push (`.github/workflows/build.yml`).
-- Not tested: the installation steps of method 1, Linux, running on an Intel Mac (only built), the userscript (method 4), and lectures that use YouTube videos.
+
+New checks for v1.2.0 (all on the mock server, not the real K-MOOC):
+
+- **What every test covers**: five videos in a row ("다음 영상보기" button, next address inside the page, search in the course list with a quiz skipped); playing a finished video once more, which waits and moves on after it ends again; not restarting a video that was resumed close to its end; stopping at the last video. For the apps, also answering the "continue watching" dialog after 10 seconds.
+- **Linux app**: 2026-12-22, Ubuntu 24.04 (x64 and ARM) on GitHub Actions with a virtual display. The app installed from the deb and the app taken out of the AppImage were tested separately, including keeping the large view and using the site's close button on exit. The AppImage was unpacked and run without the sandbox (`--no-sandbox`); the file itself was not run directly.
+- **Android app**: 2026-12-22, emulators (Pixel 6) on GitHub Actions with Android 10 (WebView 74) and 16 (WebView 133). Also checked: keeping the large view, leaving it and closing the video window with the back button, and the course page reloading afterwards. The five-video test used the debug build; for the released APK, the signature was checked and that it installs and opens (with the network off).
+- **iPhone and iPad app**: 2026-12-22, iPhone 17 Pro simulator (iOS 26.4) and an iPhone simulator on GitHub Actions. Opening a video, turning the function off, landscape and closing were also checked by hand. The IPA was only built, not installed on a device. The iPad layout was not looked at.
+- **Browser extension 0.3.0**: 2026-12-22, headless Chrome 158 (Ubuntu) and 159 (macOS), Edge 158 (Ubuntu), Firefox 161 (Ubuntu). It was loaded by command into a temporary profile. The test tool answered the "continue watching" dialog in place of a person, and autoplay was allowed.
+- **Mac app 1.2.0**: 2026-12-22, macOS 27 (Apple Silicon).
+- **Windows app 1.2.0 and installer**: 2026-12-22, Windows Server 2025 on GitHub Actions. The app and installer tests described above were run again with the new version.
+- The GitHub Actions tests above run again at every push (`.github/workflows/build.yml`).
+- Not tested: logging in to the real K-MOOC and watching a real lecture in the new apps, real Android, iPhone and iPad devices, a Linux desktop in everyday use, Naver Whale, Safari, the steps with a userscript manager, the installation steps of method 1 for the extension, running on an Intel Mac (only built), and lectures that use YouTube videos.
 
 ### Opening the mock page yourself
 
@@ -398,7 +556,7 @@ The mock server is a small web server that imitates the behaviour of the K-MOOC 
 python3 mac-app/test/mock_server.py 8811 windows-app/test/silent.m4a
 ```
 
-Open `http://127.0.0.1:8811/mod/vod/viewer.php?id=101&autoplay=1` for the first video. The extension runs only on `lms.kmooc.kr`, so for the pictures a copy was used with `http://127.0.0.1/mod/vod/*` added to `matches` in `manifest.json`. Below is part of the server's log from that run. Videos 101 and 102 move on through the button, 103 through the address inside the page, and 104 through the order on the course page.
+Open `http://127.0.0.1:8811/mod/vod/viewer.php?id=101&autoplay=1` for the first video. The extension runs only on `lms.kmooc.kr`, so for the pictures a copy was used with `http://127.0.0.1/mod/vod/*` added to `matches` in `manifest.json`. Below is part of the server's log from that run. Videos 101 and 102 move on through the button, 103 through the address inside the page, and 104 through the order on the course page. The current mock server does two more things: 101 is played once more after it ends, and 102 is resumed close to its end.
 
 ```text
 14:00:50 page  ev=ended id=101
@@ -423,6 +581,34 @@ cd mac-app && ./build.sh && test/run_test.sh /tmp/kmooc-test
 
 The results are in `app.log` (app) and `server.log` (mock server) in the folder you give. The test uses `python3` and macOS's `afconvert`. Lines written during the test are also appended to the normal log file (`~/Library/Logs/KMOOCAutoNext.log`).
 
+### Running the Linux, Android, iPhone and extension tests
+
+They all use the same mock server and do not connect to the real K-MOOC. Results and logs are left in the folder you give.
+
+Linux app (runs the source directly; without a display, wrap it in `xvfb-run`):
+
+```bash
+cd linux-app && npm ci && test/run_test.sh /tmp/kmooc-linux
+```
+
+Android app (start an emulator or connect a device first; the test app is installed next to the one you use):
+
+```bash
+cd android-app && gradle assembleDebug && test/run_test.sh /tmp/kmooc-android
+```
+
+iPhone app (start a simulator first):
+
+```bash
+cd ios-app && ./build.sh sim && test/run_test.sh /tmp/kmooc-ios
+```
+
+Extension (starts a headless Chrome with a temporary profile; for `firefox` instead of `chrome` you need `geckodriver`):
+
+```bash
+python3 chrome-extension/test/run_test.py chrome /tmp/kmooc-extension
+```
+
 ### Running the Windows tests
 
 Run these in PowerShell on Windows. None of them connects to the real K-MOOC.
@@ -446,10 +632,12 @@ The third tests the installer. It **really installs and uninstalls the program**
 ## Limits
 
 - It works only for lectures whose video window address starts with `lms.kmooc.kr/mod/vod/`.
-- Only one course was checked on the real K-MOOC site. On Windows nothing was checked with a real lecture. Details are in [Tested environments](#tested-environments).
+- Only one course was checked on the real K-MOOC site, and only on macOS. On Windows, Linux, Android, iPhone and iPad nothing was checked with a real lecture. Details are in [Tested environments](#tested-environments).
 - Activities that are not videos (quizzes, assignments, discussions) are skipped, not done for you. You have to do them yourself.
 - It may stop working if K-MOOC changes its player.
-- The released apps and the installer have no signature registered with Apple or Microsoft, so a warning appears on first launch.
+- The released apps and the installer have no signature registered with Apple or Microsoft, so a warning appears on first launch. The iPhone and iPad app has to be signed by you before it can be installed.
+- On phones, the screen has to stay on with the app in front for it to go on.
+- The apps and the extension do not update by themselves (a userscript manager does look for new versions).
 - Screens and notices are in Korean only.
 
 ## Troubleshooting
@@ -465,13 +653,22 @@ Check that the function is not turned off in the notice. If "다음 영상을 �
 *The notice at the last video (mock page): "Next video not found. Please choose one from the list."*
 
 **It moved on but playback does not start.**
-If the notice says that the browser blocked autoplay, click the video once. After that it continues. If the "continue watching" dialog is open, you have to press OK (the Mac app does it for you after 10 seconds).
+If the notice says that the browser blocked autoplay, click the video once. After that it continues. If the "continue watching" dialog is open, you have to press OK (the apps do it for you after 10 seconds).
 
 **Full screen ends.**
-In Chrome, full screen ends when the page changes. This is a limit of the browser that an extension cannot avoid. The Mac app continues in a full-screen window.
+In Chrome, full screen ends when the page changes. This is a limit of the browser that an extension cannot avoid. The Mac and Linux apps continue in a full-screen window, and the Android, iPhone and iPad apps continue filling the app screen.
 
-**Logging in with a Google account does not work in the Mac app.**
-Google login once ended on an error page, and the cause was not found. Try another way to log in.
+**Logging in with a Google account does not work in an app.**
+Google sometimes blocks logins from web pages shown inside apps. In the Mac app a login once ended on an error page, and it may be blocked in the Android, iPhone and iPad apps too. Use another way to log in, or use the browser forms (extension, userscript).
+
+**On Linux the AppImage does not open.**
+Run it in a terminal to see the error. If it says that `libfuse.so.2` is missing, install the `libfuse2` package of your distribution. If the error mentions `sandbox`, use the deb.
+
+**Android says "App not installed".**
+If the same app signed with another key is already there, for example one you built yourself, a new one cannot be installed over it. Remove that app first and install again (this also removes the login kept in the app).
+
+**The iPhone or iPad app stops opening after a few days.**
+A signature from a free Apple account ends after 7 days. Sign it again the way you installed it.
 
 **The Windows app says it cannot find the WebView2 Runtime.**
 Run the installer (`KMOOC-AutoNext-Setup.exe`) again; it downloads and installs the runtime. To do it by hand, install the "Evergreen Bootstrapper" from Microsoft's WebView2 download page and start the app again.
@@ -487,14 +684,18 @@ This tool does not touch progress records. Check on K-MOOC's learning status pag
 
 ## Reporting a problem
 
-Open an [issue](https://github.com/jongsu-king/kmooc-autonext/issues) with the form you use (extension, Mac app or Windows app), its version, your operating system, and where it stopped. For the extension and the Windows app, add the text from **진단 복사** (Copy diagnostics); for the apps, add the relevant lines of the log file. Read through the text once before you post it.
+Open an [issue](https://github.com/jongsu-king/kmooc-autonext/issues) with the form you use (extension, userscript, or the Windows, Mac, Linux, Android or iPhone app), its version, your operating system, and where it stopped. For the extension and the Windows app, add the text from **진단 복사** (Copy diagnostics); for the apps, add the relevant lines of the log file. Read through the text once before you post it.
 
 ## Repository layout
 
 ```
-chrome-extension/          Chrome extension
+chrome-extension/          browser extension (Chrome, Edge, Whale, Firefox)
   manifest.json            Manifest V3, one content script, no permissions
-  content.js               auto-next script (also usable as a userscript)
+  content.js               auto-next script (the Windows app uses this file too)
+  test/run_test.py         continuous playback test with a real headless browser and the mock server
+userscript/                userscript
+  kmooc-autonext.user.js   same contents as content.js, placed here so it can be installed by address
+  sync.sh                  brings it in line after content.js changes (--check only compares)
 chrome-mac-launcher/       separate Chrome window for macOS
   install.sh               copies the files and makes the launcher icon (.app)
   launch.zsh               starts Chrome with its own profile and loads the extension
@@ -505,13 +706,14 @@ chrome-windows-launcher/   separate Chrome window for Windows
   test/run_test.ps1        tests the scripts above on real Windows
 mac-app/                   Mac app "K-MOOC 자동재생"
   Sources/main.swift       the app (AppKit + WKWebView)
-  Resources/autonext.js    auto-next script injected into the video window
+  Resources/autonext.js    auto-next script injected into the video window (the Linux, Android and iPhone apps use this file too)
   Resources/Info.plist     app information
   Resources/AppIcon.icns   app icon
   build.sh                 build script → build/K-MOOC 자동재생.app
   make-dmg.sh              makes the disk image → build/KMOOC-AutoNext-macOS.dmg
   test/mock_server.py      test server that imitates the K-MOOC video window
   test/run_test.sh         continuous playback test with the mock server
+  test/check_server_log.py checks in the mock server's log that five videos played in order
   test/check_dmg.sh        opens the disk image and checks the app and signature
 windows-app/               Windows app "K-MOOC 자동재생"
   Program.cs               the app (WinForms + WebView2)
@@ -523,9 +725,23 @@ windows-app/               Windows app "K-MOOC 자동재생"
   installer/KMOOCAutoNext.iss   installer script (Inno Setup)
   installer/build.ps1      builds the installer → dist\KMOOC-AutoNext-Setup.exe
   installer/test/run_test.ps1   tests install, installed app, reinstall and uninstall
+linux-app/                 Linux app "K-MOOC 자동재생"
+  main.js                  the app (Electron)
+  preload.js, confirm.html the part between page and app, and the confirmation window
+  package.json             build settings (deb, AppImage)
+  test/run_test.sh         continuous playback test with the mock server
+android-app/               Android app "K-MOOC 자동재생"
+  app/src/main/java/…/MainActivity.java   the app (WebView)
+  app/build.gradle         build settings
+  test/run_test.sh         continuous playback test on an emulator or device with the mock server
+ios-app/                   iPhone and iPad app "K-MOOC 자동재생"
+  Sources/App.swift        the app (UIKit + WKWebView)
+  KMOOCAutoNext.xcodeproj  Xcode project
+  build.sh                 build script → build/KMOOC-AutoNext-iOS-unsigned.ipa
+  test/run_test.sh         continuous playback test in the simulator with the mock server
 docs/windows-setup.png     installer page shown in this README (taken during the automated test)
 docs/mock-*.png            video window pictures shown in this README (taken from the mock server)
-.github/workflows/build.yml  builds and tests on Windows and macOS at every push, releases on a tag
+.github/workflows/build.yml  builds and tests on every platform at every push, releases on a tag
 ```
 
 ## Changes
@@ -533,8 +749,8 @@ docs/mock-*.png            video window pictures shown in this README (taken fro
 - **2026-12-01**: Chrome extension 0.1.1, launcher for a separate Chrome window on macOS, Mac app 1.0.0.
 - **2026-12-01**: launcher for a separate Chrome window on Windows.
 - **2026-12-01 (v1.0.0)**: Windows app 1.0.0. Chrome extension 0.2.0 (adds the part that talks to the apps; behaviour as an extension is unchanged). Starting the separate Chrome window twice no longer loses the earlier lines of the log. The Mac app is built for Apple Silicon and Intel. Automated tests on real Windows and releases added.
-
 - **2026-12-02 (v1.1.0)**: Windows installer (`KMOOC-AutoNext-Setup.exe`). The Mac app is distributed as a disk image (`KMOOC-AutoNext-macOS.dmg`) instead of a zip. The Windows app sets a mark by which the installer and uninstaller recognise that it is running. Install, uninstall and disk image checks added to the automated tests. The apps behave the same as 1.0.0.
+- **2026-12-22 (v1.2.0)**: Linux app (deb, AppImage), Android app (APK), iPhone and iPad app (unsigned IPA). Browser extension 0.3.0: also runs in Firefox, and notices are no longer cut off on narrow screens. A userscript that can be installed directly in Firefox and Safari. The extension as a zip and a list of SHA-256 values in the release. Automated tests for Linux (x64, ARM), Android, iOS, and Chrome, Edge and Firefox. Two fixes in all forms: when a resumed video ended within about two seconds, it was played again from the start; after watching a finished video once more, the extension and the Windows app could not find the next video.
 
 ## License
 
