@@ -52,6 +52,17 @@ for a, b in ((101, 102), (102, 103), (103, 104), (104, 105)):
     failed += not ok
     print(("PASS  " if ok else "FAIL  ") + "%d번이 끝난 뒤에 %d번을 엶" % (a, b))
 
+# 다시 재생하면 카운트다운을 멈추고, 다시 끝까지 본 뒤에 넘어가야 한다.
+replay, click = text.find("ev=replay id=101"), text.find("ev=nextclick id=101")
+ok = 0 <= replay < text.rfind("ev=ended id=101") < click
+failed += not ok
+print(("PASS  " if ok else "FAIL  ") + "101번: 다시 재생하면 기다렸다가, 다시 끝난 뒤에 넘어감")
+# 이어 보기로 재생하자마자 끝난 영상을 처음부터 다시 재생하면 안 된다.
+end = text.find("ev=ended id=102")
+ok = end >= 0 and "ev=play id=102" not in text[end:]
+failed += not ok
+print(("PASS  " if ok else "FAIL  ") + "102번: 끝난 영상을 다시 재생하지 않음")
+
 print("결과: " + ("모두 통과" if not failed else "%d개 실패" % failed))
 if failed:
     print("----- server.log -----")

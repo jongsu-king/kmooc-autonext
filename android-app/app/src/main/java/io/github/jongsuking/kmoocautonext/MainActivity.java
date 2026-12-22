@@ -804,6 +804,12 @@ public final class MainActivity extends Activity {
             this.page = page;
         }
 
+        /** 영상 그림이 뜨기 전에 WebView가 크게 그리는 회색 재생 그림을 없앤다. */
+        @Override
+        public Bitmap getDefaultVideoPoster() {
+            return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        }
+
         @Override
         public void onProgressChanged(WebView view, int value) {
             if (page == top()) {

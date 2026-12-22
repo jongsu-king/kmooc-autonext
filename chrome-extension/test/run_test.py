@@ -72,8 +72,10 @@ def run_chrome(tmp, port, url, log):
             "--autoplay-policy=no-user-gesture-required", "--mute-audio", "--ignore-certificate-errors",
             "--host-resolver-rules=MAP lms.kmooc.kr:443 127.0.0.1:%d" % port, "about:blank"]
     args += os.environ.get("BROWSER_ARGS", "").split()
-    proc = subprocess.Popen(args, preexec_fn=child, close_fds=False,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    output = os.path.join(os.path.dirname(log), "browser.log")
+    with open(output, "wb") as f:
+        proc = subprocess.Popen(args, preexec_fn=child, close_fds=False,
+                                stdin=subprocess.DEVNULL, stdout=f, stderr=f)
     os.close(to_read)
     os.close(from_write)
     buffer = b""
@@ -87,7 +89,7 @@ def run_chrome(tmp, port, url, log):
                 return None
             chunk = os.read(from_read, 65536)
             if not chunk:
-                sys.exit("브라우저가 끝났습니다.")
+                fail("브라우저가 끝났습니다.")
             buffer += chunk
         raw, buffer = buffer.split(b"\0", 1)
         return json.loads(raw)
@@ -101,12 +103,17 @@ def run_chrome(tmp, port, url, log):
         os.write(to_write, json.dumps(message).encode() + b"\0")
         return sent
 
+    def fail(reason):
+        with open(output, encoding="utf-8", errors="replace") as f:
+            print("브라우저 출력의 끝부분:\n" + f.read()[-3000:])
+        sys.exit(reason)
+
     def call(method, params, session=None):
         number = send(method, params, session)
         while True:
-            answer = receive(30)
+            answer = receive(45)
             if answer is None:
-                sys.exit("%s: 답이 없습니다." % method)
+                fail("%s: 답이 없습니다(브라우저 상태 %s)." % (method, proc.poll()))
             if answer.get("id") == number:
                 if "error" in answer:
                     sys.exit("%s 실패: %s" % (method, answer["error"]))

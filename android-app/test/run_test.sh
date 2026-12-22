@@ -19,6 +19,8 @@ trap 'kill "$SERVER" 2>/dev/null; adb reverse --remove "tcp:$PORT" >/dev/null 2>
 
 adb reverse "tcp:$PORT" "tcp:$PORT" || exit 1
 adb install -r "$APK" || exit 1
+# 새 기기에서 처음 전체 화면을 쓸 때 시스템이 띄우는 안내("Got it")가 뒤로 단추를 가로채지 않게 한다.
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell dumpsys webviewupdate | grep -i "Current WebView" || true
 adb shell am start -W -n "$PKG/io.github.jongsuking.kmoocautonext.MainActivity" \
   --es test_host "127.0.0.1:$PORT" \
@@ -35,7 +37,14 @@ grep -q "다음 영상 없음" "$OUT/app.log"; check $? "마지막 영상에서 
 grep -q "큰 화면 적용" "$OUT/app.log"; check $? "큰 화면을 이어 감"
 grep -q "이어 보기 확인 창: 자동으로 확인" "$OUT/app.log"; check $? "이어 보기 확인 창을 10초 뒤 앱이 확인함"
 
-# 뒤로 단추: 영상 창이 사이트의 닫기 버튼을 거쳐 닫히고 강의실이 새로 고쳐지는지
+# 뒤로 단추 한 번: 이어 가던 큰 화면만 꺼진다
+adb shell input keyevent KEYCODE_BACK
+sleep 2
+app_log
+grep -q "큰 화면 끔" "$OUT/app.log" && ! grep -q "창 닫힘" "$OUT/app.log"; check $? "뒤로 단추를 누르면 큰 화면부터 꺼짐"
+adb exec-out screencap -p > "$OUT/small.png"
+
+# 한 번 더: 영상 창이 사이트의 닫기 버튼을 거쳐 닫히고 강의실이 새로 고쳐진다
 BEFORE="$(grep -c 'serve course' "$OUT/server.log")"
 adb shell input keyevent KEYCODE_BACK
 sleep 5

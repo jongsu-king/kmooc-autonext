@@ -121,6 +121,11 @@
     return r.classList.contains('vjs-playing');
   }
 
+  function hasEnded(r) {
+    var v = r.querySelector('video');
+    return r.classList.contains('vjs-ended') || !!(v && v.ended);
+  }
+
   function fullscreenEl() {
     return document.fullscreenElement || document.webkitFullscreenElement || null;
   }
@@ -214,7 +219,7 @@
     }
     document.documentElement.classList.toggle('kmooc-an-theater', !!on);
     if (CFG.touch) { showTheaterExit(on); }
-    if (!on) { native({ type: 'theaterOff' }); }
+    if (!on) { native({ type: 'theaterOff' }); log('큰 화면 끔'); }
   }
 
   // 터치 기기에는 Esc 키가 없으므로 오른쪽 위에 끄는 버튼을 둔다.
@@ -326,7 +331,8 @@
     state = 'waitButton';
     deadline = Date.now() + 2000;
     log('영상 끝');
-    pump();
+    // 다시 재생한 영상이면 플레이어가 옛 버튼을 지우고 새로 붙인다. 그 일이 끝난 다음에 찾는다.
+    setTimeout(pump, 0);
   }
 
   function onReplay() {
@@ -392,10 +398,12 @@
     if (isTheater() || fullscreenEl() || systemVideoFullscreen()) { setFlag(THEATER_KEY); }
     state = 'navigating';
     deadline = Date.now() + 3000;
-    if (target.button && target.button.isConnected) {
+    // 플레이어가 버튼을 새로 만들었을 수 있으므로 지금 있는 버튼을 누른다.
+    var button = target.button && (target.button.isConnected ? target.button : document.getElementById(NEXT_BTN_ID));
+    if (button) {
       wentDirect = false;
       log('다음 영상보기 버튼 누름');
-      target.button.click();
+      button.click();
     } else if (target.url) {
       wentDirect = true;
       log('다음 영상 주소로 이동');
@@ -407,6 +415,10 @@
 
   // ---- 자동으로 넘어온 페이지에서 재생 시작 ----
   function tryPlay() {
+    if (hasEnded(root)) {   // 이어 본 위치가 끝부분이면 확인하기 전에 끝날 수 있다. 다시 틀지 않는다.
+      needPlay = false;
+      return;
+    }
     if (isPlaying(root)) {
       needPlay = false;
       log('재생 중');

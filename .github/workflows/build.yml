@@ -370,6 +370,14 @@ jobs:
           ENGINE=chrome; [ "${{ matrix.browser }}" = firefox ] && ENGINE=firefox
           python3 chrome-extension/test/run_test.py "$ENGINE" "$RUNNER_TEMP/browser-test"
 
+      - name: 시험 기록 보관
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-${{ matrix.browser }}-test-logs
+          path: ${{ runner.temp }}/browser-test
+          if-no-files-found: ignore
+
       - name: 확장 프로그램 묶음 만들기
         if: matrix.browser == 'chrome'
         run: |

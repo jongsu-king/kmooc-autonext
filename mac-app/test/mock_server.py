@@ -26,7 +26,8 @@ ORIGIN = os.environ.get("MOCK_ORIGIN") or "http://127.0.0.1:%d" % PORT
 MEDIA_TYPE = "audio/wav" if MEDIA.lower().endswith(".wav") else "audio/mp4"
 
 # button: 끝나면 "다음 영상보기" 버튼을 띄움 / info: 페이지 안 progress(...) 에 다음 주소가 있음
-# resume: 이어 보기 확인 창 / theater: 큰 화면으로 보고 있던 것처럼 흉내
+# resume: 이어 보기 확인 창. 거의 끝에서 이어 보므로 재생하자마자 끝난다 / theater: 큰 화면으로 보고 있던 것처럼 흉내
+# 101번은 처음 끝난 뒤 사람이 한 번 다시 재생한 것처럼 움직인다(카운트다운이 취소되고, 다시 끝나면 넘어가야 한다).
 SCENES = {
     101: dict(button=True, info=True, resume=False, theater=False, next=102),
     102: dict(button=True, info=True, resume=True, theater=False, next=103),
@@ -80,7 +81,10 @@ player.ready(function () {
   if (RESUME) {
     if (confirm('이전에 시청한 위치(00:01)부터 이어서 보시겠습니까?')) {
       ev('resume-yes');
-      setTimeout(function () { p.play(); }, 500);
+      setTimeout(function () {
+        if (p.duration()) { p.currentTime(Math.max(0, p.duration() - 0.4)); }
+        p.play();
+      }, 500);
     } else {
       ev('resume-no');
     }
@@ -88,8 +92,10 @@ player.ready(function () {
   if (/[?&]autoplay=1/.test(location.search)) { setTimeout(function () { p.play(); }, 300); }
 });
 player.on('play', function () { ev('play'); });
+var replayed = ID !== 101;
 player.on('ended', function () {
   ev('ended');
+  if (!replayed) { replayed = true; setTimeout(function () { ev('replay'); player.play(); }, 1500); }
   var el = document.getElementById('next-video-btn');
   if (el) { el.remove(); }
   if (BUTTON && NEXT) {

@@ -98,6 +98,11 @@
     return root.classList.contains('vjs-playing') || !!(v && !v.paused && !v.ended);
   }
 
+  function hasEnded(root) {
+    var v = root.querySelector('video');
+    return root.classList.contains('vjs-ended') || !!(v && v.ended);
+  }
+
   // ---- 알림 ----
   var ui = null, toastMsg = null, toastBtns = null, toastTimer = null;
 
@@ -379,9 +384,11 @@
 
   function go(target) {
     markArrive();
-    if (target.button && target.button.isConnected) {
+    // 플레이어가 버튼을 새로 만들었을 수 있으므로 지금 있는 버튼을 누른다.
+    var button = target.button && (target.button.isConnected ? target.button : document.getElementById(NEXT_BTN_ID));
+    if (button) {
       notifyHost('go', 'button');
-      target.button.click();
+      button.click();
     } else if (target.url) {
       notifyHost('go', 'url');
       location.href = target.url;
@@ -424,7 +431,9 @@
     endedHandled = true;
     notifyHost('ended');
 
-    waitFor(function () { return document.getElementById(NEXT_BTN_ID); }, 2000)
+    // 다시 재생한 영상이면 플레이어가 옛 버튼을 지우고 새로 붙인다. 그 일이 끝난 다음부터 찾는다.
+    new Promise(function (resolve) { setTimeout(resolve, 0); })
+      .then(function () { return waitFor(function () { return document.getElementById(NEXT_BTN_ID); }, 2000); })
       .then(function (btn) {
         if (btn) {
           // 사용자가 직접 눌러도 다음 페이지에서 이어서 재생되게 한다.
@@ -475,6 +484,7 @@
 
   // ---- 자동으로 넘어온 페이지에서 재생 시작 ----
   function tryPlay(root, attempt) {
+    if (hasEnded(root)) { return; }   // 이어 본 위치가 끝부분이면 확인하기 전에 끝날 수 있다. 다시 틀지 않는다.
     if (isPlaying(root)) { notifyHost('playing'); return; }
     var big = root.querySelector('.vjs-big-play-button');
     var v = root.querySelector('video');
@@ -485,6 +495,7 @@
       if (p && p.catch) { p.catch(function () { /* 아래에서 다시 확인 */ }); }
     }
     setTimeout(function () {
+      if (hasEnded(root)) { return; }
       if (isPlaying(root)) { notifyHost('playing'); return; }
       if (attempt < 2) { tryPlay(root, attempt + 1); return; }
       notifyHost('blocked');
